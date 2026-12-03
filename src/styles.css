@@ -5,7 +5,7 @@
    LAYOUT: one step at a time, action bar at the thumb; tabs pinned to the top on every screen size. */
 :root{color-scheme:light dark;
  --bg:light-dark(#FEF6E8,#1c1424);--ink:light-dark(#2E1A47,#f4ecff);--muted:light-dark(#6b5a7e,#b9a8cc);
- --card:light-dark(#ffffff,#271c33);--line:light-dark(#eadcc4,#3a2c48);
+ --card:light-dark(#ffffff,#271c33);--lift:0 1px 2px light-dark(#2E1A4712,#0006),0 6px 18px light-dark(#2E1A4710,#0005);--line:light-dark(#eadcc4,#3a2c48);
  --purple:#88267B;--orange:#FAA332;--cyan:#00A9D5;--magenta:#E0218A;--gold:#F5B82E;
  --avail:#2E9E5B;--availbg:#E3F4E9;--sold:#C0392B;--held:#E58A00;--ok:light-dark(#1f7a45,#6fd39a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -34,7 +34,7 @@ input:focus-visible,button:focus-visible{outline:3px solid color-mix(in srgb,var
 button{font:inherit;font-size:15px;font-weight:600;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;cursor:pointer}
 button.primary{background:var(--purple);border-color:var(--purple);color:#fff}
 button:disabled{opacity:.45;cursor:not-allowed}
-.card{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:16px}
+.card{background:var(--card);border:0;border-radius:16px;padding:16px;box-shadow:var(--lift)}
 .steps{display:flex;gap:6px;margin:0 0 16px;flex-wrap:wrap}
 .steps span{font-size:13px;font-weight:600;color:var(--muted);background:var(--card);border:1.5px solid var(--line);border-radius:99px;padding:4px 10px}
 .steps span.cur{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -112,16 +112,15 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @keyframes p{from{r:14;opacity:1}to{r:34;opacity:0}}
 /* sales */
 .stats{margin-bottom:16px}
-/* Tickets sold: one filled summary panel split into three columns, so it reads as fixed information, not as input fields */
-.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:color-mix(in srgb,var(--ink) 6%,var(--bg));border-radius:14px;padding:4px 0}
-.stat{padding:10px 14px;border-left:1px solid color-mix(in srgb,var(--ink) 12%,transparent)}
-.stat:first-child{border-left:0}
-.stat b{display:block;font-size:26px;font-variant-numeric:tabular-nums;line-height:1.15;margin-top:2px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:700px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:699px){.tiles>.stat:nth-child(3){grid-column:1/-1}}
+.stat{background:var(--card);border-radius:16px;padding:12px 14px;box-shadow:var(--lift)}
+.stat b{display:block;font-size:24px;font-variant-numeric:tabular-nums;line-height:1.2}
 .stat small{color:var(--muted);font-size:13px}
-.stat .sh{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px}
+.stat .sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
 .stat .pc{font-size:13px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
 .stat b span{font-size:15px;font-weight:500;color:var(--muted)}
-@media(max-width:480px){.stat{padding:8px 10px}.stat b{font-size:22px}.stat b span{font-size:13px}.stat .pc{font-size:12px}}
 .sbar{display:block;height:6px;border-radius:3px;background:color-mix(in srgb,var(--ink) 12%,transparent);overflow:hidden;margin:6px 0 4px}.sbar i{display:block;height:100%;background:color-mix(in srgb,var(--ink) 60%,transparent);border-radius:3px}
 .kpis{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:10px;margin-bottom:10px}
 @media(max-width:480px){.kpis{grid-template-columns:minmax(0,1fr)}}
