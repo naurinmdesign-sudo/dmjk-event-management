@@ -42,7 +42,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .steps span.done{color:var(--ink)}
 .steps span.skip{text-decoration:line-through;opacity:.6}
 .steps i{font-style:normal}
-@media(max-width:600px){.steps span:not(.cur) i{display:none}.steps{gap:4px}}
+@media(max-width:600px){.steps{gap:4px}}
 .f{margin-bottom:14px}.msg{font-size:13px;min-height:18px;margin-top:4px}.msg.e{color:var(--sold)}.msg.i{color:var(--ink)}
 .cats{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:900px){.cats{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}}
