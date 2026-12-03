@@ -236,3 +236,5 @@ body.locked .topbar,body.locked main{display:none}
 .tx .who .cxm{font-size:13px}
 .tx .grp small.st{margin-left:4px;white-space:nowrap}.tx .grp small.st svg{vertical-align:-2px;margin-right:2px;color:var(--muted)}
 .vh-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+.tag .ci{vertical-align:-2px;margin-right:4px}.seatlbl .ci{vertical-align:-2px;margin-right:3px;color:var(--muted)}
