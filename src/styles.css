@@ -183,7 +183,6 @@ button.danger{background:var(--sold);border-color:var(--sold)}
  .kpi .val{font-size:22px}.kpi.cash .val{font-size:26px}.kpi.cash .lbl{font-size:16px}.kpi.cash .sm{font-size:14px}
 }
 @media(max-width:360px){
- main{padding-left:12px;padding-right:12px}
  .stat{padding:8px}.stat .tag{font-size:12px;padding:3px 6px}
  .kpi{gap:8px;padding:8px 12px}.kpi.cash .ic{display:none}
 }
@@ -296,4 +295,13 @@ nav.tabs button{min-height:62px;font-size:15px;gap:4px}nav.tabs button svg{width
 @media(max-width:360px){nav.tabs button{font-size:14px}}
 @media(min-width:900px){nav.tabs button{min-height:48px;font-size:16px;padding:0 18px;gap:10px}nav.tabs button svg{width:20px;height:20px}}
 .htitle{text-align:left}
-@media(max-width:899px){.htop{flex-direction:column;align-items:flex-start;gap:4px}.htop .hright{margin:0 0 8px;justify-content:flex-start}.htitle p{margin-bottom:6px}}
+@media(max-width:899px){.htop{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t c" "s s";column-gap:10px;row-gap:0;align-items:start}.htitle{display:contents}.htitle h1{grid-area:t;align-self:center}.htitle p{grid-area:s}.htop .hright{grid-area:c;margin:0;flex-direction:column;align-items:flex-end;gap:4px}.htop .hright>*{font-size:12px}}
+@media(max-width:420px){.demo .dl{display:none}}
+
+:root{--gx:max(4vw,16px);--px:max(var(--gx),calc((100% - 1400px)/2 + var(--gx)))}
+@media(max-width:360px){:root{--gx:12px}}
+main{padding-left:var(--gx);padding-right:var(--gx)}
+header{padding-left:var(--px);padding-right:var(--px)}
+nav.tabs{padding:6px var(--px) 8px}
+@media(min-width:900px){nav.tabs{padding:0 var(--px) 10px}}
+@media(min-width:900px){.htop{align-items:flex-start}.htop .hright{margin-top:2px}}
