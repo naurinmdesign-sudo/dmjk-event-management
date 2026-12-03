@@ -64,7 +64,7 @@ $('back').onclick=()=>{if(Date.now()-sheetAt>450)closeSheet()};document.addEvent
 let tt;function toast(m){$('toast').textContent=m;$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),2800)}
 
 // ---------- tapping a chair
-function tapChair(n){if(20*scale()<26){const s=SEATS[n-1];centerOn(s.x,s.y,40);flashHint('Zoomed in so each seat is easy to tap. Tap the seat again.');return}
+function tapChair(n){$('q').value=n;$('qerr').textContent='';if(20*scale()<26){const s=SEATS[n-1];centerOn(s.x,s.y,40);flashHint('Zoomed in so each seat is easy to tap. Tap the seat again.');return}
  const x=st[n].s,selling=view==='sell'&&sale.step===1&&needChairs();
  if(x==='so'){const t=seatTicket(n),tx=t&&txOf(t.tx);
   sheet(`<p class="sub" style="margin:0">Sold seat</p><h3>Seat ${n}</h3><dl><dt>Buyer</dt><dd>${esc(tx.name)}</dd><dt>Phone</dt><dd>${esc(fmtPhone(tx.phone))}</dd><dt>Chair ticket</dt><dd>#${esc(t.num)}</dd><dt>Status</dt><dd style="color:var(--sold)">Sold · paid cash</dd><dt>Sold by</dt><dd>${esc(tx.by)}</dd></dl>
