@@ -181,3 +181,6 @@ button.danger{background:var(--sold);border-color:var(--sold)}
  .stat{padding:8px}.stat .tag{font-size:12px;padding:3px 6px}
  .kpi{gap:8px;padding:8px 12px}.kpi.cash .ic{display:none}
 }
+
+.kpi .val .vsub{display:block;font-size:14px;font-weight:600;color:var(--muted);text-align:right;margin-top:4px;line-height:1.2}.kpi .val .vsub b{color:var(--ok)}
+.kpi.cash .val{text-align:right}
