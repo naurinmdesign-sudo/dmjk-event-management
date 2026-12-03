@@ -332,3 +332,4 @@ nav.tabs{padding:6px var(--px) 8px}
 @media(max-width:559px){.htop .demo{display:none}.htop .htitle p{grid-column:1/-1}}
 @media(max-width:400px){.htitle p{font-size:13px}}
 @media(max-width:559px){.htop:has(.demo) .htitle p{grid-column:1/-1}}
+.hright{gap:10px}@media(min-width:560px) and (max-width:899px){.htop{row-gap:8px}}
