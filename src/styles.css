@@ -141,7 +141,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @media(hover:hover){.tx:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}}
 .tx .top{display:flex;justify-content:space-between;gap:10px;font-weight:700}
 .tx .who{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}.tx .ph{font-weight:500;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
-.tx .amt{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}.tx .amt small{display:block;font-size:13px;font-weight:600;color:var(--muted)}
+.tx .amt{display:inline-flex;flex:none;align-items:center;gap:10px;font-variant-numeric:tabular-nums;white-space:nowrap;align-self:flex-start}.tx .amt small{font-size:14px;font-weight:600;color:var(--muted)}.tx .amt .dv{width:1px;height:16px;background:var(--line)}
 .tx .tl{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0 4px;font-size:14px;font-variant-numeric:tabular-nums}
 .tx .grp{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px}.tx .grp .tag{font-size:12px;padding:2px 6px;margin-right:2px}
 .tx .grp small{color:var(--muted);font-size:12px}.tx .grp .it:not(:last-child)::after{content:',';color:var(--muted)}.tx .grp .x{text-decoration:line-through;opacity:.5}
