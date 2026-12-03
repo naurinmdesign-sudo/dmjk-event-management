@@ -238,3 +238,8 @@ body.locked .topbar,body.locked main{display:none}
 .vh-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 .tag .ci{vertical-align:-2px;margin-right:4px}.seatlbl .ci{vertical-align:-2px;margin-right:3px;color:var(--muted)}
+
+.nums .row.st3{grid-template-columns:3.2em minmax(0,1fr) auto}
+.sbtn{display:inline-flex;align-items:center;gap:4px;min-height:46px;height:46px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--muted);font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
+.sbtn .ci{margin:0}.sbtn.has{color:var(--ink);font-weight:700}.sbtn.active{border-color:var(--ink);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.filt button{font-size:13px;padding:5px 12px;min-height:36px}
