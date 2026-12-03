@@ -261,3 +261,4 @@ body.locked .topbar,body.locked main{display:none}
 .kpi .sm.owe{color:#B3261E}
 .partl{color:#9A5B00}
 .keepx{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:15px;font-weight:500;cursor:pointer;min-height:44px}.keepx input{width:22px;height:22px;min-height:0;accent-color:var(--purple);flex:none}
+.tx .amt:has(.xtra){flex-wrap:wrap;justify-content:flex-end;row-gap:0;max-width:60%}.tx .amt .xtra{flex-basis:100%;text-align:right;font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap}
