@@ -220,3 +220,4 @@ body.locked .topbar,body.locked main{display:none}
 .gate[hidden],.me[hidden]{display:none}
 .rol{display:grid;grid-template-columns:72px 1fr auto;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.rol span:nth-child(2){color:var(--muted);font-size:14px}
 .rol .tag{justify-self:start}
+.lhead b{color:var(--ink)}
