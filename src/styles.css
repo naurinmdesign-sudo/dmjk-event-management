@@ -112,10 +112,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @keyframes p{from{r:14;opacity:1}to{r:34;opacity:0}}
 /* sales */
 .stats{margin-bottom:16px}
-.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-@media(min-width:700px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:699px){.tiles>.stat:nth-child(3){grid-column:1/-1}}
-.stat{background:var(--card);border-radius:16px;padding:12px 14px;box-shadow:var(--lift)}
+/* Tickets sold: one raised card, three columns split by thin dividers */
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border-radius:16px;box-shadow:var(--lift);padding:4px 0}
+.stat{padding:10px 14px;border-left:1px solid var(--line)}
+.stat:first-child{border-left:0}
+@media(max-width:480px){.stat{padding:8px 10px}.stat b{font-size:21px!important}.stat b span{font-size:13px!important}.stat .pc{font-size:12px!important}}
 .stat b{display:block;font-size:24px;font-variant-numeric:tabular-nums;line-height:1.2}
 .stat small{color:var(--muted);font-size:13px}
 .stat .sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
