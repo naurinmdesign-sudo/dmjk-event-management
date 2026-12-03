@@ -27,7 +27,9 @@ const fn=['Aliya','Karim','Zahra','Salim','Nadia','Rahim','Farah','Imran','Shiri
   for(let j=0;j<ad;j++)tickets.push({cat:'adult',num:String(a++),seat:null,tx:id,status:'sold'});
   for(let j=0;j<kd;j++)tickets.push({cat:'kid',num:String(k++),seat:null,tx:id,status:'sold'});
   for(let j=0;j<sz;j++){const n=chairs[ci++];tickets.push({cat:'chair',num:String(c++),seat:n,tx:id,status:'sold'});st[n]={s:'so'}}
-  const tx=txs[i];tx.total=tickets.filter(t=>t.tx===id).reduce((s,t)=>s+cfg.price[t.cat],0);tx.cash=tx.total;});
+  const tx=txs[i];tx.total=tickets.filter(t=>t.tx===id).reduce((s,t)=>s+cfg.price[t.cat],0);tx.pay='paid';tx.cash=tx.total;});
+  // a few demo sales with other payment statuses
+  const set=(i,pay,note)=>{const tx=txs[i];if(!tx)return;tx.pay=pay;tx.cash=0;if(note)tx.note=note};set(3,'unpaid','Paying at the door');set(7,'hold','Picking up Dec 20');set(10,'free','Volunteer comp');
  [44,88].forEach(n=>st[n]={s:'he'});}
 
 export const live=t=>t.status==='sold';
