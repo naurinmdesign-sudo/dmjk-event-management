@@ -317,3 +317,18 @@ nav.tabs{padding:6px var(--px) 8px}
 @media(max-width:899px){.htop{margin-bottom:0}header{padding-bottom:12px}}
 @media(max-width:360px){.htop{column-gap:8px}.htop .hright>*{padding:3px 8px}header h1{font-size:17px}}
 @media(max-width:360px){.me .rl{display:none}}
+/* phones: one-line venue+date; name chip beside title, Prototype beside the date */
+@media(max-width:899px){
+ .htop{grid-template-areas:"t c";row-gap:4px;align-items:center}
+ .sep{display:inline}.mbr{display:none}
+ .htitle p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-column:1/-1;grid-row:2}
+ .htop .hright{display:contents}
+ #meChip{grid-area:c;justify-self:end;align-self:center}
+ .htop .demo{grid-column:2;grid-row:2;justify-self:end;align-self:center}
+ .htop:has(.demo) .htitle p{grid-column:1}
+}
+@media(max-width:400px){.htitle p{font-size:12.5px}}
+@media(max-width:350px){.htop .demo{display:none}.htop .htitle p{grid-column:1/-1}}
+@media(max-width:559px){.htop .demo{display:none}.htop .htitle p{grid-column:1/-1}}
+@media(max-width:400px){.htitle p{font-size:13px}}
+@media(max-width:559px){.htop:has(.demo) .htitle p{grid-column:1/-1}}
