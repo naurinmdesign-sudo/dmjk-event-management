@@ -1,0 +1,206 @@
+// Screens and interactions: sell flow, seating map, sales, settings, navigation.
+import { CATS, META, cfg } from './config.js';
+import { NS, $, esc, money, digits, fmtPhone } from './utils.js';
+import { SEATS, st, tickets, txs, live, findSold, seatTicket, txOf, soldCount } from './store.js';
+
+export function startApp(){
+// ---------- sale state
+let sale, view='sell';
+function newSale(){sale={step:1,name:'',phone:'',q:{adult:0,kid:0,chair:0},nums:{adult:[],kid:[],chair:[]},seats:[],active:0,cash:'',done:null};}
+newSale();
+const needChairs=()=>sale.q.chair>0;
+const total=()=>CATS.reduce((s,c)=>s+sale.q[c]*cfg.price[c],0);
+
+// ---------- chairs on map
+const els={};SEATS.forEach(s=>{const g=document.createElementNS(NS,'g');g.setAttribute('class','chair');g.dataset.n=s.n;g.setAttribute('transform',`translate(${s.x} ${s.y})`);g.innerHTML=`<rect x="-10" y="-10" width="20" height="20" rx="2.5"/><text y="3.4">${s.n}</text>`;$('chairs').appendChild(g);els[s.n]=g});
+let filter='all';
+function paint(){const c={av:0,so:0,he:0,me:0};
+ for(const s of SEATS){const x=st[s.n].s;c[x]++;els[s.n].setAttribute('class','chair '+x+((filter==='av'&&x!=='av'&&x!=='me')||(filter==='so'&&x!=='so')?' dim':''));
+  els[s.n].setAttribute('aria-label',`Seat ${s.n}, ${({av:'available',so:'sold',he:'held',me:'in this sale'})[x]}`)}
+ $('cAv').textContent=c.av;$('cSo').textContent=c.so;$('cHe').textContent=c.he;$('cMe').textContent=c.me}
+
+// ---------- pan / zoom
+const svg=$('map');const FULL={x:0,y:0,w:863,h:1034};let vb={...FULL};
+const setVB=()=>svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+function scale(){const r=svg.getBoundingClientRect();return Math.min(r.width/vb.w,r.height/vb.h)||1}
+function toSvg(cx,cy){const r=svg.getBoundingClientRect(),k=scale();return{x:vb.x+(cx-r.left-(r.width-vb.w*k)/2)/k,y:vb.y+(cy-r.top-(r.height-vb.h*k)/2)/k}}
+function zoomAt(f,cx,cy){const p=toSvg(cx,cy);const nw=Math.min(Math.max(vb.w/f,60),FULL.w*1.3);const ff=vb.w/nw;vb={x:p.x-(p.x-vb.x)/ff,y:p.y-(p.y-vb.y)/ff,w:nw,h:vb.h/ff};setVB()}
+function centerOn(x,y,px){const r=svg.getBoundingClientRect();const k=px/20;vb={x:x-r.width/k/2,y:y-r.height/k/2,w:r.width/k,h:r.height/k};setVB()}
+function fit(){const r=svg.getBoundingClientRect();if(!r.width)return;const a=r.width/r.height,b=FULL.w/FULL.h;vb=a>b?{x:-(FULL.h*a-FULL.w)/2,y:0,w:FULL.h*a,h:FULL.h}:{x:0,y:-(FULL.w/a-FULL.h)/2,w:FULL.w,h:FULL.w/a};setVB()}
+const ptrs=new Map();let start=null,moved=false,pinch=null;
+svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(ptrs.size===1){start={x:e.clientX,y:e.clientY,t:e.target};moved=false}
+ if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)};moved=true}});
+svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const prev=ptrs.get(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ if(ptrs.size===2&&pinch){const[a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);zoomAt(d/pinch.d,(a.x+b.x)/2,(a.y+b.y)/2);pinch.d=d;return}
+ if(ptrs.size===1&&start){if(Math.hypot(e.clientX-start.x,e.clientY-start.y)>8)moved=true;
+  if(moved){svg.classList.add('drag');const k=scale();vb.x-=(e.clientX-prev.x)/k;vb.y-=(e.clientY-prev.y)/k;setVB()}}});
+svg.addEventListener('pointerup',e=>{const was=ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;svg.classList.remove('drag');
+ if(was&&ptrs.size===0&&start&&!moved){const g=start.t.closest&&start.t.closest('.chair');if(g)tapChair(+g.dataset.n)}
+ if(ptrs.size===0)start=null});
+svg.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);start=null;pinch=null});
+svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.deltaY<0?1.2:1/1.2,e.clientX,e.clientY)},{passive:false});
+const mid=()=>{const r=svg.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
+$('zin').onclick=()=>zoomAt(1.4,...mid());$('zout').onclick=()=>zoomAt(1/1.4,...mid());$('zfit').onclick=fit;
+function focusChair(n,soft){const s=SEATS[n-1];const r=$('wrap').getBoundingClientRect();if(r.top<0||r.bottom>innerHeight-150)$('wrap').scrollIntoView({block:'nearest'});if(!soft||20*scale()<26)centerOn(s.x,s.y,38);
+ const c=document.createElementNS(NS,'circle');c.setAttribute('cx',s.x);c.setAttribute('cy',s.y);c.setAttribute('r',14);c.setAttribute('class','pulse');$('fx').appendChild(c);setTimeout(()=>c.remove(),3800)}
+$('sf').onsubmit=e=>{e.preventDefault();const n=parseInt($('q').value,10);if(!(n>=1&&n<=200)){$('qerr').textContent='Seats are numbered 1 to 200.';return}
+ $('qerr').textContent='';focusChair(n);$('hint').textContent=`Seat ${n}: ${({av:'available',so:'sold',he:'held at another counter',me:'in this sale'})[st[n].s]}`};
+document.querySelectorAll('.filt button').forEach(b=>b.onclick=()=>{filter=b.dataset.f;document.querySelectorAll('.filt button').forEach(x=>x.setAttribute('aria-pressed',x===b));paint()});
+function placeMap(slot){const box=$('mapbox');const moved=box.parentNode!==$(slot)||box.style.display==='none';if(box.parentNode!==$(slot))$(slot).appendChild(box);box.style.display='';if(moved)requestAnimationFrame(fit)}
+
+// ---------- sheet & toast
+function sheet(h){$('shBody').innerHTML=h;$('sheet').classList.add('open');$('back').classList.add('open');const b=$('shBody').querySelector('.primary')||$('shBody').querySelector('button');b&&b.focus()}
+function closeSheet(){cform=null;$('sheet').classList.remove('open');$('back').classList.remove('open')}
+$('back').onclick=closeSheet;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+let tt;function toast(m){$('toast').textContent=m;$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),2800)}
+
+// ---------- tapping a chair
+function tapChair(n){if(20*scale()<26){const s=SEATS[n-1];centerOn(s.x,s.y,40);$('hint').textContent='Zoomed in so each seat is easy to tap. Tap the seat again.';return}
+ const x=st[n].s,selling=view==='sell'&&sale.step===1&&needChairs();
+ if(x==='so'){const t=seatTicket(n),tx=t&&txOf(t.tx);
+  sheet(`<p class="sub" style="margin:0">Sold seat</p><h3>Seat ${n}</h3><dl><dt>Customer</dt><dd>${esc(tx.name)}</dd><dt>Phone</dt><dd>${esc(fmtPhone(tx.phone))}</dd><dt>Chair ticket</dt><dd>#${esc(t.num)}</dd><dt>Status</dt><dd style="color:var(--sold)">Sold · paid cash</dd><dt>Sold by</dt><dd>${esc(tx.by)}</dd></dl>
+   <div class="btns"><button data-a="close">Close</button><button data-a="opentx" data-id="${esc(tx.id)}">Open sale</button></div>`);return}
+ if(x==='he'){sheet(`<h3>Seat ${n}</h3><p>Another volunteer is selecting this chair right now. It frees up after 90 seconds if they don't sell it.</p><div class="btns"><button data-a="close" style="grid-column:1/-1">OK</button></div>`);return}
+ if(!selling){sheet(`<h3>Seat ${n} is available</h3><p>${esc(SEATS[n-1].section)} section. To sell it, start a sale in the Sell tab and add a Chair ticket.</p><div class="btns"><button data-a="close">Close</button><button class="primary" data-a="gosell">Go to Sell</button></div>`);return}
+ if(x==='me'){const i=sale.seats.indexOf(n);sheet(`<h3>Seat ${n}</h3><p>Assigned to ${esc(tlabel(i))}.</p><div class="btns"><button data-a="close">Keep</button><button data-a="unpick" data-n="${n}">Remove</button></div>`);return}
+ const i=sale.active;if(i>=sale.q.chair){sheet(`<h3>Seat ${n} is available</h3><p>Every Chair ticket in this sale has a seat. Tap a ticket above the map to change its chair.</p><div class="btns"><button data-a="close" style="grid-column:1/-1">OK</button></div>`);return}
+ sheet(`<p style="margin:0;color:var(--muted)">Assign to ${esc(tlabel(i))}</p><div class="big">Seat ${n}</div><p style="color:var(--muted);margin:6px 0 16px">${esc(SEATS[n-1].section)} section · available</p><div class="btns"><button data-a="close">Cancel</button><button class="primary" data-a="pick" data-n="${n}">Assign seat ${n}</button></div>`)}
+function nextActive(){const i=[...Array(sale.q.chair).keys()].find(j=>!sale.seats[j]);sale.active=i==null?sale.q.chair:i}
+$('shBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,n=+b.dataset.n;
+ if(a==='close')return closeSheet();
+ if(a==='gosell'){closeSheet();return go('sell')}
+ if(a==='pick'){closeSheet();if(st[n].s!=='av'){toast(`Seat ${n} was just taken. Pick another.`);return paint()}
+  const i=sale.active,old=sale.seats[i];if(old)st[old]={s:'av'};sale.seats[i]=n;st[n]={s:'me'};nextActive();paint();renderTk();renderBar();toast(`Seat ${n} → ${tlabel(i)}`);return}
+ if(a==='unpick'){const i=sale.seats.indexOf(n);sale.seats[i]=null;st[n]={s:'av'};sale.active=i;closeSheet();paint();renderTk();renderBar();return}
+ if(a==='opentx'){return openTx(b.dataset.id)}
+ if(a==='cancelask'){cform={t:+b.dataset.t,mode:'full',amt:'',reason:''};return openTx(tickets[cform.t].tx)}
+ if(a==='cancelback'){const tx=tickets[cform.t].tx;cform=null;return openTx(tx)}
+ if(a==='rf'){cform.mode=b.dataset.v;return openTx(tickets[cform.t].tx)}
+ if(a==='cancelgo'){const t=tickets[cform.t];const r=refundAmt();if(r==null)return toast('Enter the refund amount');
+  t.status='cancelled';t.cancelledAt=new Date();t.cancelledBy=cfg.volunteer;t.refund=r;t.reason=cform.reason.trim();cform=null;
+  if(t.seat&&st[t.seat].s==='so')st[t.seat]={s:'av'};toast(r?`Cancelled · give ${money(r)} cash back to the customer${t.seat?` · seat ${t.seat} released`:''}`:`${META[t.cat].l} ticket #${t.num} cancelled, no refund${t.seat?` · seat ${t.seat} released`:''}`);paint();renderSales();openTx(t.tx);return}});
+$('shBody').addEventListener('input',e=>{if(!cform)return;if(e.target.id==='ramt'){cform.amt=e.target.value.replace(/[^\d.]/g,'');e.target.value=cform.amt;updCancelBtn()}if(e.target.id==='rreason')cform.reason=e.target.value});
+let cform=null;
+const tPrice=t=>t.price!=null?t.price:cfg.price[t.cat];
+function refundAmt(){if(!cform)return 0;const p=tPrice(tickets[cform.t]);if(cform.mode==='full')return p;if(cform.mode==='none')return 0;const v=parseFloat(cform.amt);return isNaN(v)||v<0||v>p?null:v}
+function updCancelBtn(){const b=document.querySelector('[data-a=cancelgo]');if(!b)return;const r=refundAmt();b.disabled=r==null;b.textContent=r==null?'Enter refund amount':r?`Cancel & refund ${money(r)}`:'Cancel, no refund'}
+
+// ---------- sell flow: 1 Tickets (customer + tickets + chairs) · 2 Payment · 3 Done
+const tlabel=i=>sale.nums.chair[i]?'#'+sale.nums.chair[i]:`Chair ticket ${i+1}`;
+function stepList(){return['Tickets','Payment','Done'].map((x,i)=>{const k=i+1;return`<span class="${k===sale.step?'cur':k<sale.step?'done':''}">${k}<i>. ${x}</i></span>`}).join('')}
+function tkHTML(){return sale.nums.chair.map((num,i)=>`<div class="tk${i===sale.active?' active':''}" data-tk="${i}" role="button" tabindex="0"><span class="tag chair">CHAIR</span><span>${esc(tlabel(i))}</span><span class="seatlbl${sale.seats[i]?'':' none'}">${sale.seats[i]?'Seat '+sale.seats[i]:i===sale.active?'Tap a green seat':'No seat yet'}</span></div>`).join('')}
+function renderTk(){const el=$('tklist');if(el)el.innerHTML=tkHTML()}
+function renderSell(){$('steps').innerHTML=stepList();const B=$('sellBody');let h='';
+ if(sale.step===1){
+  h=`<div class="card" style="margin-bottom:12px"><h2>Customer</h2><p class="sub">Name is required. Add a phone number to find a returning customer.</p><div class="cust">
+  <div class="f"><label for="nm">Full name</label><input id="nm" autocomplete="off" value="${esc(sale.name)}" placeholder="First and last name"></div>
+  <div class="f"><label for="ph">Phone number <span style="font-weight:400;color:var(--muted)">(optional)</span></label><input id="ph" type="tel" inputmode="tel" autocomplete="off" value="${esc(sale.phone)}" placeholder="416-555-0123"><div class="msg" id="phm"></div></div></div></div>
+  <div class="cats">`+CATS.map(c=>{const left=cfg.limit[c]-soldCount(c);
+  return`<div class="card cat" style="--c:${META[c].c}"><div class="cath"><span class="tag ${c}">${META[c].l.toUpperCase()}</span><span class="price">${money(cfg.price[c])} each</span>
+  <div class="stepper"><button data-q="${c}" data-d="-1" aria-label="One less ${META[c].l}" ${sale.q[c]?'':'disabled'}>−</button><output aria-live="polite">${sale.q[c]}</output><button data-q="${c}" data-d="1" aria-label="One more ${META[c].l}" ${sale.q[c]>=left?'disabled':''}>+</button></div>
+  <div class="meta2"><span class="pill"><small>Ticket no.</small><b>${cfg.range[c][0]}–${cfg.range[c][1]}</b></span><span class="pill${left<=cfg.limit[c]*0.1?' low':''}"><small>Left</small><b>${left}</b><small>of ${cfg.limit[c]}</small><i class="meter" aria-hidden="true"><i style="width:${Math.max(0,Math.min(100,left/cfg.limit[c]*100)).toFixed(0)}%"></i></i></span>${c==='chair'?`<span class="pill note"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Seating map opens below</span>`:''}</div></div>
+  <div class="nums">${sale.nums[c].map((v,i)=>`<div class="row"><span>#${i+1}</span><div><input data-c="${c}" data-i="${i}" inputmode="numeric" value="${esc(v)}" placeholder="${cfg.range[c][0]}–${cfg.range[c][1]}" aria-label="${META[c].l} ticket ${i+1} printed number"><div class="msg" id="m-${c}-${i}"></div></div></div>`).join('')}</div></div>`}).join('')+`</div>`;
+  if(needChairs())h+=`<div class="card" style="margin-top:12px" id="chairsec"><h2>Pick seats</h2><p class="sub">The highlighted ticket gets the next seat you tap on the map. Tap a ticket to change its seat.</p><div id="tklist">${tkHTML()}</div></div>`}
+ if(sale.step===2){const t=total();h=`<div class="grid2"><div class="card"><h2>Payment</h2><p class="sub">Cash only. Count the cash, then enter what you received.</p><div class="sum">`+
+  CATS.filter(c=>sale.q[c]).map(c=>`<div class="line"><span>${sale.q[c]} × ${META[c].l} @ ${money(cfg.price[c])}</span><span>${money(sale.q[c]*cfg.price[c])}</span></div>`).join('')+
+  `<div class="line total"><span>Total</span><span>${money(t)}</span></div></div>
+  <div class="f" style="margin-top:14px"><label for="cash">Cash received</label><input id="cash" inputmode="decimal" value="${esc(sale.cash)}" placeholder="0"><div class="quick">${[t,20,50,100].filter((v,i,a)=>v>=t&&a.indexOf(v)===i).map(v=>`<button data-cash="${v}">${v===t?'Exact '+money(v):money(v)}</button>`).join('')}</div><div class="change" id="chg"></div></div></div>
+  <div class="card">${summaryHTML()}</div></div>`}
+ if(sale.step===3){const d=sale.done;h=`<div class="card" style="max-width:640px"><div class="ok"><div class="okic">✓</div><div><h2 style="margin:0">Sale saved</h2><p class="sub" style="margin:0">Sale ${esc(d.id)} · ${d.at.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})} · ${esc(d.by)}</p></div></div>${summaryHTML(d)}
+  <div class="line" style="margin-top:8px"><span>Cash received</span><span>${money(d.cash)}</span></div><div class="line"><span>Change given</span><span>${money(d.cash-d.total)}</span></div></div>`}
+ B.innerHTML=h;
+ if(sale.step===1&&needChairs())placeMap('slotSell');else if(view==='sell')$('mapbox').style.display='none';
+ renderBar();if(sale.step===1){vStep1();CATS.forEach(c=>sale.nums[c].forEach((_,i)=>vNum(c,i)))}if(sale.step===2)vCash()}
+function summaryHTML(d){const nm=d?d.name:sale.name,ph=d?d.phone:sale.phone;const items=d?d.items:CATS.flatMap(c=>sale.nums[c].map((num,i)=>({cat:c,num,seat:c==='chair'?sale.seats[i]:null})));
+ return`<h3 style="margin:0 0 4px;font-size:18px">${esc(nm)}</h3><p class="sub" style="margin:0 0 10px">${esc(fmtPhone(ph))}</p>`+items.map(t=>`<div class="line"><span><span class="tag ${t.cat}">${META[t.cat].l.toUpperCase()}</span> #${esc(t.num)}</span><span>${t.seat?'Seat '+t.seat:''}</span></div>`).join('')+
+ `<div class="line total" style="font-size:18px"><span>Total</span><span>${money(d?d.total:total())}</span></div>`}
+// validation
+function vStep1(){const ph=digits(sale.phone),nm=sale.name.trim();let pm='';const el=$('phm');if(!el)return;
+ const prev=txs.find(t=>digits(t.phone)===ph&&ph.length>=10);
+ if(ph.length&&ph.length<10)pm='<span class="e">Enter all 10 digits.</span>';
+ else if(prev){const n=tickets.filter(t=>txs.some(x=>x.id===t.tx&&digits(x.phone)===ph)&&live(t)).length;pm=`<span class="i">Returning customer: ${esc(prev.name)} · ${n} ticket${n===1?'':'s'} already</span>`;if(!nm){sale.name=prev.name;const e2=$('nm');if(e2)e2.value=prev.name}}
+ el.className='msg';el.innerHTML=pm}
+function numState(c,i){const v=sale.nums[c][i].trim();if(!v)return['','Enter the printed number'];
+ {const n=+v,[a,b]=cfg.range[c];if(n<a||n>b){const o=CATS.find(x=>n>=cfg.range[x][0]&&n<=cfg.range[x][1]);return['e',o?`#${n} is a ${META[o].l} ticket number. ${META[c].l} tickets are ${a}–${b}.`:`${META[c].l} tickets are numbered ${a}–${b}.`]}}
+ const s=findSold(c,v);if(s){const tx=txOf(s.tx);return['e',`Already sold to ${tx.name} (sale ${tx.id})`]}
+ if(sale.nums[c].some((x,j)=>j!==i&&x.trim()===v))return['e','Entered twice in this sale'];return['ok','']}
+function vNum(c,i){const [k,m]=numState(c,i);const el=document.querySelector(`input[data-c="${c}"][data-i="${i}"]`);if(!el)return;el.classList.toggle('bad',k==='e');el.classList.toggle('good',k==='ok');const mm=$(`m-${c}-${i}`);mm.className='msg'+(k==='e'?' e':'');mm.textContent=k==='e'?m:''}
+function vCash(){const t=total(),cash=parseFloat(sale.cash);const el=$('chg');if(!el)return;
+ el.innerHTML=isNaN(cash)?'':cash<t?`<span style="color:var(--sold)">Short by ${money(t-cash)}</span>`:`Change due: ${money(cash-t)}`}
+function problem(){if(sale.step===1){if(sale.name.trim().length<2)return'Enter the customer’s name';{const d=digits(sale.phone).length;if(d&&d<10)return'Phone number needs 10 digits, or leave it blank'}
+  const n=CATS.reduce((s,c)=>s+sale.q[c],0);if(!n)return'Add at least one ticket';
+  for(const c of CATS)for(let i=0;i<sale.q[c];i++){const[k,m]=numState(c,i);if(k!=='ok')return k===''?'Enter every ticket number':`${META[c].l} #${i+1}: ${m}`}
+  const m=sale.seats.filter(Boolean).length;if(m<sale.q.chair)return`Pick ${sale.q.chair-m===1?'a seat':sale.q.chair-m+' seats'} on the map`;return''}
+ if(sale.step===2){const c=parseFloat(sale.cash);if(isNaN(c))return'Enter the cash received';if(c<total())return'Cash is less than the total';return''}return''}
+function renderBar(){const p=problem();const s=sale.step;
+ const nextLbl=s===1?'Next: payment':s===2?'Mark paid & save':'New sale';
+ $('bar').innerHTML=`${s===2?'<button id="bk">Back</button>':'<span></span>'}<span class="why">${s<3&&p?esc(p):s<3&&total()?'<span class="tot">Total '+money(total())+'</span>':''}</span><button class="primary" id="nx" ${s<3&&p?'disabled':''}>${nextLbl}</button>`;
+ $('nx').onclick=next;if($('bk'))$('bk').onclick=back}
+function next(){if(sale.step<3&&problem())return;
+ if(sale.step===1)sale.step=2;else if(sale.step===2)return save();else newSale();
+ renderSell();window.scrollTo({top:0})}
+function back(){sale.step=1;renderSell()}
+function save(){// atomic in the real app: all checks, then all writes
+ for(const c of CATS)for(const num of sale.nums[c])if(findSold(c,num.trim())){toast(`${META[c].l} ticket #${num} was just sold at another counter. Fix it and save again.`);sale.step=1;return renderSell()}
+ for(const n of sale.seats)if(st[n].s!=='me'){toast(`Seat ${n} was just sold at another counter. Pick another.`);sale.seats[sale.seats.indexOf(n)]=null;nextActive();sale.step=1;return renderSell()}
+ const id='S'+String(txs.length+1).padStart(3,'0');const at=new Date();const tx={id,name:sale.name.trim(),phone:digits(sale.phone),at,by:cfg.volunteer,total:total(),cash:parseFloat(sale.cash)};txs.push(tx);
+ const items=[];CATS.forEach(c=>sale.nums[c].forEach((num,i)=>{const t={cat:c,num:num.trim(),seat:c==='chair'?sale.seats[i]:null,tx:id,status:'sold',price:cfg.price[c]};tickets.push(t);items.push(t);if(t.seat)st[t.seat]={s:'so'}}));
+ sale.done={...tx,items};sale.step=3;paint();renderSales();renderSell();window.scrollTo({top:0});toast(`Sale ${id} saved · ${money(tx.total)} cash`)}
+// sell inputs
+$('sellBody').addEventListener('input',e=>{const t=e.target;
+ if(t.id==='ph'){sale.phone=t.value;vStep1()}if(t.id==='nm'){sale.name=t.value}
+ if(t.dataset.c){const c=t.dataset.c,i=+t.dataset.i;t.value=digits(t.value);sale.nums[c][i]=t.value;sale.nums[c].forEach((_,j)=>vNum(c,j));if(c==='chair')renderTk()}
+ if(t.id==='cash'){sale.cash=t.value.replace(/[^\d.]/g,'');t.value=sale.cash;vCash()}renderBar()});
+$('sellBody').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();const ins=[...$('sellBody').querySelectorAll('input')];const i=ins.indexOf(e.target);if(ins[i+1])ins[i+1].focus();else if(!$('nx').disabled)next()}});
+$('sellBody').addEventListener('click',e=>{const b=e.target.closest('button,[data-tk]');if(!b)return;
+ if(b.dataset.q){const c=b.dataset.q,d=+b.dataset.d;sale.q[c]=Math.max(0,sale.q[c]+d);
+  if(d>0)sale.nums[c].push('');else{sale.nums[c].pop();if(c==='chair'){const n=sale.seats.splice(sale.q.chair)[0];if(n&&st[n].s==='me')st[n]={s:'av'};paint()}}
+  if(c==='chair')nextActive();
+  renderSell();const ins=document.querySelectorAll(`input[data-c="${c}"]`);if(d>0&&ins.length)ins[ins.length-1].focus();return}
+ if(b.dataset.cash){sale.cash=String(b.dataset.cash);$('cash').value=sale.cash;vCash();renderBar();return}
+ if(b.dataset.tk!=null){sale.active=+b.dataset.tk;renderTk();toast(`Tap a green seat for ${tlabel(sale.active)}`);if(sale.seats[sale.active])focusChair(sale.seats[sale.active],true);else $('wrap').scrollIntoView({block:'nearest',behavior:'smooth'})}});
+
+// ---------- sales list
+function renderSales(){const q=$('sq').value.trim().toLowerCase(),qd=digits(q);
+ const st2=CATS.map(c=>{const n=soldCount(c),L=cfg.limit[c],pc=L?Math.min(100,Math.round(n/L*100)):0;return`<div class="stat cat-s" style="--c:${META[c].c}"><div class="sh"><span class="tag ${c}">${META[c].l.toUpperCase()}</span><span class="pc">${pc}%</span></div><b>${n}<span> / ${L}</span></b><i class="sbar" role="img" aria-label="${n} of ${L} ${META[c].l} tickets sold"><i style="width:${pc}%"></i></i><small>${L-n} left</small></div>`}).join('');
+ const refunded=tickets.reduce((s,t)=>s+(t.refund||0),0),nc=tickets.filter(t=>!live(t)).length;
+ $('stats').innerHTML=`<div class="kpis"><div class="kpi cash"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/></svg></span><span class="txt"><span class="lbl">Cash collected</span><span class="sm">from <b>${txs.length}</b> ${txs.length===1?'sale':'sales'}${refunded?` · after ${money(refunded)} refunded`:''}</span></span><span class="val">${money(txs.reduce((s,t)=>s+t.total,0)-refunded)}</span></div><div class="kpi canc"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg></span><span class="txt"><span class="lbl">Cancelled</span><span class="sm">${nc===1?'ticket':'tickets'} · ${refunded?money(refunded)+' refunded':'kept on record'}</span></span><span class="val">${nc}</span></div></div><div class="tiles">${st2}</div>`;
+ const list=txs.slice().reverse().filter(tx=>{if(!q)return true;const ts=tickets.filter(t=>t.tx===tx.id);
+  return tx.name.toLowerCase().includes(q)||(qd&&(digits(tx.phone).includes(qd)||ts.some(t=>t.num===qd||String(t.seat)===qd)))});
+ $('txs').innerHTML=list.length?list.map(tx=>{const ts=tickets.filter(t=>t.tx===tx.id);return`<button class="card tx" data-tx="${esc(tx.id)}"><div class="top"><span class="who"><span>${esc(tx.name)}</span><span class="ph">${esc(fmtPhone(tx.phone))}</span></span><span>${money(tx.total)}</span></div><div class="chips">${ts.map(t=>`<span class="chip${live(t)?'':' x'}"><span class="tag ${t.cat}">${META[t.cat].l.toUpperCase()}</span>#${esc(t.num)}${t.seat?' · Seat '+t.seat:''}</span>`).join('')}</div><div class="meta">${tx.at.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})} · ${esc(tx.by)} · ${esc(tx.id)}</div></button>`}).join(''):`<p class="sub">No sale matches “${esc(q)}”.</p>`}
+$('sq').addEventListener('input',renderSales);
+$('txs').addEventListener('click',e=>{const b=e.target.closest('[data-tx]');if(b)openTx(b.dataset.tx)});
+function openTx(id){const tx=txOf(id);const rows=tickets.map((t,i)=>[t,i]).filter(([t])=>t.tx===id);const tm=d=>d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+ const ref=rows.reduce((s,[t])=>s+(t.refund||0),0);
+ sheet(`<h3>${esc(tx.name)}</h3><p class="sub" style="margin:0 0 8px">${esc(fmtPhone(tx.phone))} · sale ${esc(tx.id)} · ${tm(tx.at)} · ${esc(tx.by)} · paid ${money(tx.total)} cash${ref?` · refunded ${money(ref)}`:''}</p>`+
+ rows.map(([t,i])=>{const lbl=`<span><span class="tag ${t.cat}">${META[t.cat].l.toUpperCase()}</span> #${esc(t.num)}${t.seat?' · Seat '+t.seat:''}</span>`;
+  if(!live(t))return`<div class="trow">${lbl}<span class="cx">Cancelled ${tm(t.cancelledAt)} · ${t.refund?'refunded '+money(t.refund):'no refund'}${t.reason?' · '+esc(t.reason):''}</span></div>`;
+  if(cform&&cform.t===i){const p=tPrice(t);return`<div class="trow" style="border-bottom:0">${lbl}</div><div class="cform"><p style="margin:0 0 8px;font-weight:600">Cancel this ticket. Refund?</p>
+   <div class="seg" role="group" aria-label="Refund"><button data-a="rf" data-v="full" aria-pressed="${cform.mode==='full'}">Full ${money(p)}</button><button data-a="rf" data-v="none" aria-pressed="${cform.mode==='none'}">No refund</button><button data-a="rf" data-v="part" aria-pressed="${cform.mode==='part'}">Other amount</button></div>
+   ${cform.mode==='part'?`<input id="ramt" inputmode="decimal" placeholder="Amount, up to ${money(p)}" value="${esc(cform.amt)}" style="margin-top:8px">`:''}
+   <input id="rreason" placeholder="Reason (optional)" value="${esc(cform.reason)}" style="margin-top:8px">
+   <div class="btns" style="margin-top:10px"><button data-a="cancelback">Keep ticket</button><button class="primary danger" data-a="cancelgo">Cancel</button></div></div>`}
+  return`<div class="trow">${lbl}<button data-a="cancelask" data-t="${i}">Cancel ticket</button></div>`}).join('')+
+ `<p class="sub" style="margin-top:10px">Cancelled tickets stay on record, refunds are subtracted from cash collected, and seats return to available.</p><div class="btns"><button data-a="close" style="grid-column:1/-1">Close</button></div>`);updCancelBtn()}
+
+// ---------- settings
+function renderSet(){$('set').innerHTML=`<div class="card" style="grid-column:1/-1"><h3 style="margin:0 0 8px;font-size:17px">Ticket numbering sequence</h3>${['chair','adult','kid'].map(c=>`<div class="line"><span><span class="tag ${c}">${META[c].l.toUpperCase()}</span></span><span style="font-weight:700">${cfg.range[c][0]}–${cfg.range[c][1]}</span></div>`).join('')}<p class="sub" style="margin:8px 0 0">A number outside its type's range is refused at the counter, and the volunteer is told which type it belongs to.</p></div>`+['chair','adult','kid'].map(c=>`<div class="card"><span class="tag ${c}">${META[c].l.toUpperCase()}</span><div class="f" style="margin-top:10px"><label>Ticket numbers</label><div style="display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center"><input data-ra="${c}" inputmode="numeric" value="${cfg.range[c][0]}" aria-label="${META[c].l} first ticket number"><span>to</span><input data-rb="${c}" inputmode="numeric" value="${cfg.range[c][1]}" aria-label="${META[c].l} last ticket number"></div></div><div class="f"><label for="p-${c}">Price ($)</label><input id="p-${c}" data-p="${c}" inputmode="decimal" value="${cfg.price[c]}"></div><div class="f"><label for="l-${c}">Tickets available</label><input id="l-${c}" data-l="${c}" inputmode="numeric" value="${cfg.limit[c]}"></div></div>`).join('')+
+ `<div class="card"><label for="vol">Selling as</label><input id="vol" value="${esc(cfg.volunteer)}"><p class="sub" style="margin:8px 0 0">Recorded on every sale and cancellation.</p></div>`}
+$('set').addEventListener('change',e=>{const t=e.target;if(t.dataset.ra||t.dataset.rb){const c=t.dataset.ra||t.dataset.rb,v=parseInt(t.value,10);if(v>=0)cfg.range[c][t.dataset.ra?0:1]=v;renderSet()}});
+$('set').addEventListener('input',e=>{const t=e.target;if(t.dataset.p){const v=parseFloat(t.value);if(v>=0)cfg.price[t.dataset.p]=v}
+ if(t.dataset.l){const v=parseInt(t.value,10);if(v>=0)cfg.limit[t.dataset.l]=v}if(t.id==='vol')cfg.volunteer=t.value.trim()||'Volunteer'});
+
+// ---------- navigation & simulate
+function go(v){view=v;
+ document.querySelectorAll('nav.tabs button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
+ if(v==='seats')placeMap('slotSeats');if(v==='sell')renderSell();if(v==='sales')renderSales();if(v==='settings')renderSet();window.scrollTo({top:0})}
+document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+$('sim').onclick=()=>{const av=SEATS.filter(s=>st[s.n].s==='av');if(!av.length)return;const n=av[Math.floor(Math.random()*av.length)].n;
+ const id='S'+String(txs.length+1).padStart(3,'0');txs.push({id,name:'Walk-in at counter 2',phone:'4165550142',at:new Date(),by:'Counter 2 volunteer',total:cfg.price.chair,cash:cfg.price.chair});
+ let cn=cfg.range.chair[0];while(findSold('chair',String(cn))&&cn<cfg.range.chair[1])cn++;tickets.push({cat:'chair',num:String(cn),seat:n,tx:id,status:'sold'});st[n]={s:'so'};paint();focusChair(n,true);toast(`Seat ${n} just sold at another counter`)};
+
+window.addEventListener('resize',()=>{if(vb.w>=FULL.w)fit()});
+paint();renderSell();renderSales();
+}
