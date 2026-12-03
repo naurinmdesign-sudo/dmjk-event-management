@@ -259,3 +259,4 @@ body.locked .topbar,body.locked main{display:none}
 .pst.unpaid{color:#B3261E}.pst.hold{color:#9A5B00}.pst.free,.pst.released{color:var(--muted)}
 .paybox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px;font-size:14px}
 .kpi .sm.owe{color:#B3261E}
+.partl{color:#9A5B00}
