@@ -220,3 +220,11 @@ body.locked .topbar,body.locked main{display:none}
 .rol{display:grid;grid-template-columns:72px 1fr auto;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.rol span:nth-child(2){color:var(--muted);font-size:14px}
 .rol .tag{justify-self:start}
 .lhead b{color:var(--ink)}
+.tx .lastrow{display:contents}
+.tx .tl .meta{margin-left:auto;align-self:flex-end;display:flex;gap:4px;white-space:nowrap;font-size:12px;color:var(--muted)}
+.tx .tl .meta .by::before{content:'· '}
+.tx .it{white-space:nowrap}
+@media(max-width:600px){.tx .lastrow{display:flex;justify-content:space-between;align-items:flex-end;gap:10px}.tx .lastrow .grp{flex:1 1 auto}
+ .tx .lastrow{align-items:baseline}}
+@media(max-width:360px){.tx .lastrow{align-items:flex-end}.tx .tl .meta{flex-direction:column;align-items:flex-end;gap:0;line-height:1.35}.tx .tl .meta .by::before{content:none}}
+.tx .who .cxm{font-size:13px}
