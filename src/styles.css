@@ -250,3 +250,5 @@ body.locked .topbar,body.locked main{display:none}
 @media(max-width:360px){.sbtn{width:60px;padding:0 6px}.sbtn .sbl{display:none}}
 .nums .row .sbtn span{padding-top:0!important;font-size:14px;color:inherit}.sbtn .ci{width:16px;height:16px}
 .seatn{white-space:nowrap}.seatn .ci{vertical-align:-2px;margin-right:3px;color:var(--muted)}
+.sqw{position:relative;margin-bottom:12px}.sqw svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}.sqw input{padding-left:42px}.sqw input::-webkit-search-decoration{display:none}
+@media(max-width:360px){.sqw input::placeholder{font-size:14px}}
