@@ -194,7 +194,7 @@ function renderSales(){const q=$('sq').value.trim().toLowerCase(),qd=digits(q);
  const list=txs.slice().reverse().filter(tx=>{if(!q)return true;const ts=tickets.filter(t=>t.tx===tx.id);
   return tx.name.toLowerCase().includes(q)||(payOf(tx)!=='paid'&&PAY[payOf(tx)].toLowerCase()===q)||(qd&&(digits(tx.phone).includes(qd)||ts.some(t=>t.num===qd||String(t.seat)===qd)))});
  const tm=d=>d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
- const grp=(c,g)=>`<span class="grp">${tagH(c)}<span class="its">${g.map(t=>`<span class="it${live(t)?'':' x'}">#${esc(t.num)}${t.seat?` <small class="st">${seatH(t.seat)}</small>`:''}</span>`).join('')}</span></span>`;
+ const grp=(c,g)=>`<span class="grp">${tagH(c)}<span class="its">${g.map(t=>`<span class="it${live(t)?'':' x'}${t.seat?' pair':''}">#${esc(t.num)}${t.seat?`<span class="lk" aria-hidden="true"></span><small class="st">${seatH(t.seat)}</small>`:''}</span>`).join('')}</span></span>`;
  const line=(ts,meta)=>{const gs=CATS.map(c=>[c,ts.filter(t=>t.cat===c)]).filter(([,g])=>g.length);const last=gs.pop();
   return gs.map(([c,g])=>grp(c,g)).join('')+`<div class="lastrow">${last?grp(...last):''}${meta}</div>`};
  $('txs').innerHTML=list.length?`<div class="lhead"><span>${q?'Found':'Sales'}</span><span>${list.length} ${list.length===1?'sale':'sales'} · <b>${list.reduce((n,tx)=>n+tickets.filter(t=>t.tx===tx.id&&live(t)).length,0)}</b> tickets</span></div>`+list.map(tx=>{const ts=tickets.filter(t=>t.tx===tx.id),nc=ts.filter(t=>!live(t)).length;
