@@ -182,4 +182,4 @@ button.danger{background:var(--sold);border-color:var(--sold)}
  .kpi{gap:8px;padding:8px 12px}.kpi.cash .ic{display:none}
 }
 
-.kpi.cash,.kpi.canc{align-items:flex-start}.kpi.cash .ic,.kpi.canc .ic{margin-top:2px}.kpi.cash .val,.kpi.canc .val{display:block;margin:4px 0 2px;text-align:left}
+.kpi .val{text-align:right}.kpi .val .vsub{display:block;font-size:14px;font-weight:600;color:var(--muted);margin-top:4px;line-height:1.2}.kpi .val .vsub b{color:var(--ok)}
