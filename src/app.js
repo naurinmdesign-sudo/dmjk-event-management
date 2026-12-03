@@ -1,7 +1,7 @@
 // Screens and interactions: sell flow, seating map, sales, settings, navigation.
 import { CATS, META, cfg } from './config.js';
 import { NS, $, esc, money, digits, fmtPhone } from './utils.js';
-import { SEATS, st, tickets, txs, live, findSold, seatTicket, txOf, soldCount } from './store.js';
+import { SEATS, st, tickets, txs, volunteers, live, findSold, seatTicket, txOf, soldCount } from './store.js';
 
 export function startApp(){
 // ---------- sale state
@@ -86,7 +86,7 @@ $('shBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!
  if(a==='cancelback'){const tx=tickets[cform.t].tx;cform=null;return openTx(tx)}
  if(a==='rf'){cform.mode=b.dataset.v;return openTx(tickets[cform.t].tx)}
  if(a==='cancelgo'){const t=tickets[cform.t];const r=refundAmt();if(r==null)return toast('Enter the refund amount');
-  t.status='cancelled';t.cancelledAt=new Date();t.cancelledBy=cfg.volunteer;t.refund=r;t.reason=cform.reason.trim();cform=null;
+  t.status='cancelled';t.cancelledAt=new Date();t.cancelledBy=who();t.refund=r;t.reason=cform.reason.trim();cform=null;
   if(t.seat&&st[t.seat].s==='so')st[t.seat]={s:'av'};toast(r?`Cancelled · give ${money(r)} cash back to the buyer${t.seat?` · seat ${t.seat} released`:''}`:`${META[t.cat].l} ticket #${t.num} cancelled, no refund${t.seat?` · seat ${t.seat} released`:''}`);paint();renderSales();openTx(t.tx);return}});
 $('shBody').addEventListener('input',e=>{if(!cform)return;if(e.target.id==='ramt'){cform.amt=e.target.value.replace(/[^\d.]/g,'');e.target.value=cform.amt;updCancelBtn()}if(e.target.id==='rreason')cform.reason=e.target.value});
 let cform=null;
@@ -153,7 +153,7 @@ function back(){sale.step=1;renderSell()}
 function save(){// atomic in the real app: all checks, then all writes
  for(const c of CATS)for(const num of sale.nums[c])if(findSold(c,num.trim())){toast(`${META[c].l} ticket #${num} was just sold at another counter. Fix it and save again.`);sale.step=1;return renderSell()}
  for(const n of sale.seats)if(st[n].s!=='me'){toast(`Seat ${n} was just sold at another counter. Pick another.`);sale.seats[sale.seats.indexOf(n)]=null;nextActive();sale.step=1;return renderSell()}
- const id='S'+String(txs.length+1).padStart(3,'0');const at=new Date();const tx={id,name:sale.name.trim(),phone:digits(sale.phone),at,by:cfg.volunteer,total:total(),cash:parseFloat(sale.cash)};txs.push(tx);
+ const id='S'+String(txs.length+1).padStart(3,'0');const at=new Date();const tx={id,name:sale.name.trim(),phone:digits(sale.phone),at,by:who(),total:total(),cash:parseFloat(sale.cash)};txs.push(tx);
  const items=[];CATS.forEach(c=>sale.nums[c].forEach((num,i)=>{const t={cat:c,num:num.trim(),seat:c==='chair'?sale.seats[i]:null,tx:id,status:'sold',price:cfg.price[c]};tickets.push(t);items.push(t);if(t.seat)st[t.seat]={s:'so'}}));
  sale.done={...tx,items};sale.step=3;paint();renderSales();renderSell();window.scrollTo({top:0});toast(`Sale ${id} saved · ${money(tx.total)} cash`)}
 // sell inputs
@@ -197,12 +197,56 @@ function openTx(id){const tx=txOf(id);const rows=tickets.map((t,i)=>[t,i]).filte
   return`<div class="trow">${lbl}<button data-a="cancelask" data-t="${i}">Cancel ticket</button></div>`}).join('')+
  `<p class="sub" style="margin-top:10px">Cancelled tickets stay on record, refunds are subtracted from cash collected, and seats return to available.</p><div class="btns"><button data-a="close" style="grid-column:1/-1">Close</button></div>`);updCancelBtn()}
 
-// ---------- settings
-function renderSet(){$('set').innerHTML=`<div class="card" style="grid-column:1/-1"><h3 style="margin:0 0 8px;font-size:17px">Ticket numbering sequence</h3>${['chair','adult','kid'].map(c=>`<div class="line"><span><span class="tag ${c}">${META[c].l.toUpperCase()}</span></span><span style="font-weight:700">${cfg.range[c][0]}–${cfg.range[c][1]}</span></div>`).join('')}<p class="sub" style="margin:8px 0 0">A number outside its type's range is refused at the counter, and the volunteer is told which type it belongs to.</p></div>`+['chair','adult','kid'].map(c=>`<div class="card"><span class="tag ${c}">${META[c].l.toUpperCase()}</span><div class="f" style="margin-top:10px"><label>Ticket numbers</label><div style="display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center"><input data-ra="${c}" inputmode="numeric" value="${cfg.range[c][0]}" aria-label="${META[c].l} first ticket number"><span>to</span><input data-rb="${c}" inputmode="numeric" value="${cfg.range[c][1]}" aria-label="${META[c].l} last ticket number"></div></div><div class="f"><label for="p-${c}">Price ($)</label><input id="p-${c}" data-p="${c}" inputmode="decimal" value="${cfg.price[c]}"></div><div class="f"><label for="l-${c}">Tickets available</label><input id="l-${c}" data-l="${c}" inputmode="numeric" value="${cfg.limit[c]}"></div></div>`).join('')+
- `<div class="card"><label for="vol">Selling as</label><input id="vol" value="${esc(cfg.volunteer)}"><p class="sub" style="margin:8px 0 0">Recorded on every sale and cancellation.</p></div>`}
+// ---------- settings (admins: tickets + volunteers; volunteers: their own details)
+function renderSet(){const admin=isAdmin();
+ $('setSub').textContent=admin?'Ticket quantities are sample values until you confirm them.':'Only an administrator can change ticket prices, numbers and volunteer access.';
+ const you=`<div class="card"><h3 class="sh3">You</h3><div class="line"><span>${esc(me.name)}</span><span class="role">${me.role==='admin'?'Admin':'Volunteer'}</span></div><p class="sub" style="margin:4px 0 12px">${esc(fmtPhone(me.phone))} · recorded on every sale and cancellation you make</p><button data-x="signout">Sign out of this phone</button></div>`;
+ $('set').innerHTML=admin?`<div class="card" style="grid-column:1/-1">${volHTML()}</div>`+`<div class="card" style="grid-column:1/-1"><h3 style="margin:0 0 8px;font-size:17px">Ticket numbering sequence</h3>${['chair','adult','kid'].map(c=>`<div class="line"><span><span class="tag ${c}">${META[c].l.toUpperCase()}</span></span><span style="font-weight:700">${cfg.range[c][0]}–${cfg.range[c][1]}</span></div>`).join('')}<p class="sub" style="margin:8px 0 0">A number outside its type's range is refused at the counter, and the volunteer is told which type it belongs to.</p></div>`+['chair','adult','kid'].map(c=>`<div class="card"><span class="tag ${c}">${META[c].l.toUpperCase()}</span><div class="f" style="margin-top:10px"><label>Ticket numbers</label><div style="display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center"><input data-ra="${c}" inputmode="numeric" value="${cfg.range[c][0]}" aria-label="${META[c].l} first ticket number"><span>to</span><input data-rb="${c}" inputmode="numeric" value="${cfg.range[c][1]}" aria-label="${META[c].l} last ticket number"></div></div><div class="f"><label for="p-${c}">Price ($)</label><input id="p-${c}" data-p="${c}" inputmode="decimal" value="${cfg.price[c]}"></div><div class="f"><label for="l-${c}">Tickets available</label><input id="l-${c}" data-l="${c}" inputmode="numeric" value="${cfg.limit[c]}"></div></div>`).join('')+you:you}
+function volHTML(){const pend=volunteers.filter(v=>v.status==='pending'),ok=volunteers.filter(v=>v.status==='approved');
+ const ago=d=>{const m=Math.round((Date.now()-d)/6e4);return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'};
+ return`<h3 class="sh3">Volunteers</h3><p class="sub" style="margin:0 0 10px">Volunteers register on their own phone. They can sell only after you approve them.</p>
+ <div class="vh">Waiting for approval <b>${pend.length}</b></div>${pend.length?pend.map(v=>`<div class="vrow"><span class="vn"><b>${esc(v.name)}</b><small>${esc(fmtPhone(v.phone))} · asked ${ago(v.at)}</small></span><span class="vb"><button data-x="decline" data-id="${esc(v.id)}">Decline</button><button class="primary" data-x="approve" data-id="${esc(v.id)}">Approve</button></span></div>`).join(''):'<p class="sub" style="margin:6px 0 12px">No one is waiting.</p>'}
+ <div class="vh">Can sell <b>${ok.length}</b></div>${ok.map(v=>`<div class="vrow"><span class="vn"><b>${esc(v.name)}${v.id===me.id?' (you)':''}</b><small>${esc(fmtPhone(v.phone))}</small></span><span class="vb"><span class="role">${v.role==='admin'?'Admin':'Volunteer'}</span>${v.id===me.id?'':`<button data-x="role" data-id="${esc(v.id)}">${v.role==='admin'?'Make volunteer':'Make admin'}</button><button data-x="remove" data-id="${esc(v.id)}">Remove</button>`}</span></div>`).join('')}`}
 $('set').addEventListener('change',e=>{const t=e.target;if(t.dataset.ra||t.dataset.rb){const c=t.dataset.ra||t.dataset.rb,v=parseInt(t.value,10);if(v>=0)cfg.range[c][t.dataset.ra?0:1]=v;renderSet()}});
 $('set').addEventListener('input',e=>{const t=e.target;if(t.dataset.p){const v=parseFloat(t.value);if(v>=0)cfg.price[t.dataset.p]=v}
- if(t.dataset.l){const v=parseInt(t.value,10);if(v>=0)cfg.limit[t.dataset.l]=v}if(t.id==='vol')cfg.volunteer=t.value.trim()||'Volunteer'});
+ if(t.dataset.l){const v=parseInt(t.value,10);if(v>=0)cfg.limit[t.dataset.l]=v}});
+$('set').addEventListener('click',e=>{const b=e.target.closest('button[data-x]');if(!b)return;const v=volunteers.find(x=>x.id===b.dataset.id);
+ if(b.dataset.x==='approve'){v.status='approved';toast(`${v.name} can now sell tickets`)}
+ if(b.dataset.x==='decline'){v.status='removed';toast(`${v.name}'s request declined`)}
+ if(b.dataset.x==='role'){v.role=v.role==='admin'?'volunteer':'admin';toast(`${v.name} is now ${v.role==='admin'?'an admin':'a volunteer'}`)}
+ if(b.dataset.x==='remove'){if(b.dataset.sure){v.status='removed';toast(`${v.name} can no longer sell`)}else{b.dataset.sure='1';b.textContent='Confirm remove';b.classList.add('danger','primary');return}}
+ if(b.dataset.x==='signout'){if(b.dataset.sure){signOut();return}b.dataset.sure='1';b.textContent='Tap again to sign out';return}
+ renderSet()});
+
+// ---------- volunteer access: register on first open, wait for an admin, then sell
+let me=null;
+const KEY='dmjk-volunteer';
+try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved&&saved.id){me=volunteers.find(v=>v.id===saved.id)||saved;if(!volunteers.includes(me))volunteers.push(me)}}catch(e){}
+function saveMe(){try{me?localStorage.setItem(KEY,JSON.stringify(me)):localStorage.removeItem(KEY)}catch(e){}}
+function who(){return me?me.name:'Volunteer'}
+function isAdmin(){return !!me&&me.status==='approved'&&me.role==='admin'}
+function signOut(){me=null;saveMe();newSale();renderGate()}
+function renderGate(){const g=$('gate'),ok=me&&me.status==='approved';
+ document.body.classList.toggle('locked',!ok);g.hidden=ok;
+ $('meChip').hidden=!ok;if(ok)$('meChip').textContent=`${me.name} · ${me.role==='admin'?'Admin':'Volunteer'}`;
+ if(ok){go(view);return}
+ if(!me){g.innerHTML=`<div class="card gcard"><h2>Volunteer sign-up</h2><p class="sub">Register once on this phone. An admin approves you, then you can sell tickets.</p>
+  <form id="reg" novalidate><div class="f"><label for="rn">Full name</label><input id="rn" autocomplete="name" required></div>
+  <div class="f"><label for="rp">Phone number</label><input id="rp" type="tel" inputmode="tel" autocomplete="tel" required><div class="msg e" id="rerr" role="alert"></div></div>
+  <button class="primary" style="width:100%">Request access</button></form></div>`;
+  $('reg').onsubmit=e=>{e.preventDefault();const n=$('rn').value.trim(),p=digits($('rp').value);
+   if(n.length<2){$('rerr').textContent='Enter your full name.';return}if(p.length!==10){$('rerr').textContent='Enter a 10-digit phone number.';return}
+   const dup=volunteers.find(v=>digits(v.phone)===p&&v.status!=='removed');
+   me=dup||{id:'v'+Date.now(),name:n,phone:p,status:'pending',role:'volunteer',at:new Date()};if(!dup)volunteers.push(me);saveMe();renderGate()};
+  setTimeout(()=>$('rn').focus(),50);return}
+ if(me.status==='pending'){g.innerHTML=`<div class="card gcard"><div class="wait" aria-hidden="true"></div><h2>Waiting for approval</h2><p class="sub">Thanks, ${esc(me.name.split(' ')[0])}. An admin has your request. This screen opens the app as soon as you're approved.</p>
+  <div class="line"><span>Name</span><b>${esc(me.name)}</b></div><div class="line"><span>Phone</span><b>${esc(fmtPhone(me.phone))}</b></div>
+  <div class="demobox"><p>Prototype only: approve yourself to try the app.</p><div class="btns"><button data-g="vol">Approve as volunteer</button><button data-g="admin">Approve as admin</button></div></div>
+  <button class="linkish" data-g="reset">Not you? Start again</button></div>`;return}
+ g.innerHTML=`<div class="card gcard"><h2>No access</h2><p class="sub">An admin declined or removed access for ${esc(me.name)}. Ask the event admin if this is a mistake.</p><button data-g="reset">Start again</button></div>`}
+$('gate').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;
+ if(b.dataset.g==='reset'){me.status==='pending'&&(me.status='removed');signOut();return}
+ me.status='approved';me.role=b.dataset.g==='admin'?'admin':'volunteer';saveMe();renderGate()});
 
 // ---------- navigation & simulate
 function go(v){view=v;
@@ -211,9 +255,9 @@ function go(v){view=v;
  if(v==='seats')placeMap('slotSeats');if(v==='sell')renderSell();if(v==='sales')renderSales();if(v==='settings')renderSet();window.scrollTo({top:0})}
 document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>go(b.dataset.v));
 $('sim').onclick=()=>{const av=SEATS.filter(s=>st[s.n].s==='av');if(!av.length)return;const n=av[Math.floor(Math.random()*av.length)].n;
- const id='S'+String(txs.length+1).padStart(3,'0');txs.push({id,name:'Walk-in at counter 2',phone:'4165550142',at:new Date(),by:'Counter 2 volunteer',total:cfg.price.chair,cash:cfg.price.chair});
+ const id='S'+String(txs.length+1).padStart(3,'0');txs.push({id,name:'Walk-in at counter 2',phone:'4165550142',at:new Date(),by:'Farah Rajan',total:cfg.price.chair,cash:cfg.price.chair});
  let cn=cfg.range.chair[0];while(findSold('chair',String(cn))&&cn<cfg.range.chair[1])cn++;tickets.push({cat:'chair',num:String(cn),seat:n,tx:id,status:'sold'});st[n]={s:'so'};paint();focusChair(n,true);toast(`Seat ${n} just sold at another counter`)};
 
 window.addEventListener('resize',()=>{if(vb.w>=FULL.w)fit()});
-paint();renderSell();renderSales();
+paint();renderSell();renderSales();renderGate();
 }
