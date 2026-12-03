@@ -101,7 +101,7 @@ function tkHTML(){return sale.nums.chair.map((num,i)=>`<div class="tk${i===sale.
 function renderTk(){const el=$('tklist');if(el)el.innerHTML=tkHTML()}
 function renderSell(){$('steps').innerHTML=stepList();const B=$('sellBody');let h='';
  if(sale.step===1){
-  h=`<div class="card" style="margin-bottom:12px"><h2 style="margin-bottom:12px">Buyer Name</h2><div class="cust">
+  h=`<div class="card" style="margin-bottom:12px"><h2 style="margin-bottom:12px">Ticket Buyer’s Name</h2><div class="cust">
   <div class="f"><label for="nm">Full name</label><input id="nm" autocomplete="off" value="${esc(sale.name)}" placeholder="First and last name"></div>
   <div class="f"><label for="ph">Phone number <span style="font-weight:400;color:var(--muted)">(optional)</span></label><input id="ph" type="tel" inputmode="tel" autocomplete="off" value="${esc(sale.phone)}" placeholder="416-555-0123"><div class="msg" id="phm"></div></div></div></div>
   <div class="cats${needChairs()?' haschair':''}">`+CATS.map(c=>{const left=cfg.limit[c]-soldCount(c);const wide=c==='chair'&&needChairs();
