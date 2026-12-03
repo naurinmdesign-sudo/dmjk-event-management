@@ -268,3 +268,16 @@ body.locked .topbar,body.locked main{display:none}
 .sfilt{flex-wrap:wrap;margin:0 0 12px}.sfilt .n{font-weight:500;opacity:.7;margin-left:2px}.sqw{margin-bottom:10px}
 .sfilt{flex-wrap:nowrap;gap:4px;overflow-x:auto;scrollbar-width:none}.sfilt button{padding:5px 10px;flex:none}@media(max-width:360px){.sfilt button{padding:5px 7px}.sfilt .n{margin-left:0}}
 .sfilt{flex-wrap:wrap;overflow:visible}
+.srow{display:flex;gap:8px;align-items:stretch;margin-bottom:10px}.srow .sqw{flex:1;margin:0}
+.fwrap{position:relative;flex:none}
+.fbtn{width:48px;height:100%;min-height:46px;padding:0;display:grid;place-items:center;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--purple);position:relative}
+.fbtn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fdot{position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:#E8A33D}
+.fmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;width:240px;max-width:calc(100vw - 32px);background:var(--card);border-radius:12px;box-shadow:0 10px 30px #2e1a4733,0 0 0 1px var(--line);padding:6px}
+.fmh{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;padding:6px 10px 4px}
+.fmenu button{display:grid;grid-template-columns:18px 1fr auto;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 10px;border:0;border-radius:8px;background:none;font-size:15px;font-weight:500;color:var(--ink);text-align:left}
+.fmenu button:hover,.fmenu button:focus-visible{background:var(--bg)}
+.fmenu button[aria-checked=true]{font-weight:700}.fmenu .ck{color:var(--purple);font-weight:700}.fmenu .n{color:var(--muted);font-variant-numeric:tabular-nums;font-size:14px}
+.fchip:empty{display:none}.fchip{margin:0 0 10px}
+.chipf{display:inline-flex;align-items:center;gap:4px;background:var(--ink);color:var(--bg);border-radius:999px;padding:0 4px 0 12px;font-size:14px;font-weight:600;min-height:32px}
+.chipf button{border:0;background:none;color:inherit;min-height:32px;min-width:32px;padding:0;font-size:18px;line-height:1}
