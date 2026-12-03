@@ -142,9 +142,9 @@ function problem(){if(sale.step===1){if(sale.name.trim().length<2)return'Enter t
   for(const c of CATS)for(let i=0;i<sale.q[c];i++){const[k,m]=numState(c,i);if(k!=='ok')return k===''?'Enter every ticket number':`${META[c].l} #${i+1}: ${m}`}
   const m=sale.seats.filter(Boolean).length;if(m<sale.q.chair)return`Pick ${sale.q.chair-m===1?'a seat':sale.q.chair-m+' seats'} on the map`;return''}
  if(sale.step===2){const c=parseFloat(sale.cash);if(isNaN(c))return'Enter the cash received';if(c<total())return'Cash is less than the total';return''}return''}
-function renderBar(){const p=problem();const s=sale.step;
+function renderBar(){const p0=problem(),p=p0==='Enter the buyer’s name'?'':p0;const s=sale.step;
  const nextLbl=s===1?'Next: payment':s===2?'Mark paid & save':'New sale';
- $('bar').innerHTML=`${s===2?'<button id="bk">Back</button>':'<span></span>'}<span class="why">${s<3&&p?esc(p):s<3&&total()?'<span class="tot">Total '+money(total())+'</span>':''}</span><button class="primary" id="nx" ${s<3&&p?'disabled':''}>${nextLbl}</button>`;
+ $('bar').innerHTML=`${s===2?'<button id="bk">Back</button>':'<span></span>'}<span class="why">${s<3&&p?esc(p):s<3&&total()?'<span class="tot">Total '+money(total())+'</span>':''}</span><button class="primary" id="nx" ${s<3&&p0?'disabled':''}>${nextLbl}</button>`;
  $('nx').onclick=next;if($('bk'))$('bk').onclick=back}
 function next(){if(sale.step<3&&problem())return;
  if(sale.step===1)sale.step=2;else if(sale.step===2)return save();else newSale();
