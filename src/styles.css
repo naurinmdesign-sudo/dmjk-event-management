@@ -265,3 +265,5 @@ body.locked .topbar,body.locked main{display:none}
 .tx:has(.no){display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;padding-left:12px}.tx .no{min-width:28px;height:28px;padding:0 6px;border-radius:8px;background:var(--bg);color:var(--muted);font-size:13px;font-weight:700;display:grid;place-items:center;font-variant-numeric:tabular-nums}
 .tx .ph{white-space:nowrap}@media(max-width:360px){.tx:has(.no){gap:8px;padding-left:10px;padding-right:12px}.tx .no{min-width:24px;height:24px;font-size:12px}}
 .tx .it.pair{display:inline-flex;align-items:center;border:1.5px solid var(--line);border-radius:8px;padding:0 7px;line-height:1.6}.tx .grp .it.pair::after{content:none}.tx .it.pair .lk{width:1.5px;align-self:stretch;margin:3px 6px;background:var(--line)}.tx .grp .it.pair small.st{margin-left:0}.tx .its:has(.pair){gap:4px 6px}
+.sfilt{flex-wrap:wrap;margin:0 0 12px}.sfilt .n{font-weight:500;opacity:.7;margin-left:2px}.sqw{margin-bottom:10px}
+.sfilt{flex-wrap:nowrap;gap:4px;overflow-x:auto;scrollbar-width:none}.sfilt button{padding:5px 10px;flex:none}@media(max-width:360px){.sfilt button{padding:5px 7px}.sfilt .n{margin-left:0}}
