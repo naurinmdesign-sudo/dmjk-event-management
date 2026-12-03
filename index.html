@@ -15,6 +15,8 @@
 <body>
 <header>
  <div class="htop"><div><h1>NYE 2027 Tickets</h1><p>Don Mills Jamatkhana · Thu, Dec 31, 2026</p></div><span class="demo">Prototype · sample data</span></div>
+ </header>
+<div class="topbar">
  <nav class="tabs" aria-label="Main">
   <button data-v="sell" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8a2 2 0 0 0 0 4v4h18v-4a2 2 0 0 1 0-4V4H3z"/><path d="M14 4v12" stroke-dasharray="2 2"/></svg>Sell</button>
   <button data-v="seats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Seats</button>
@@ -22,9 +24,9 @@
   <button data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Settings</button>
  </nav>
  <div class="wave"></div>
-</header>
+</div>
 <main>
- <section class="view on" id="v-sell" aria-label="Sell tickets"><div class="steps" id="steps"></div><div id="sellBody"></div><div id="slotSell"></div><div class="bar" id="bar"></div></section>
+ <section class="view on" id="v-sell" aria-label="Sell tickets"><div class="steps" id="steps"></div><div id="sellBody"></div><div class="bar" id="bar"></div></section>
  <section class="view" id="v-seats" aria-label="Seating map"><h2>Seating map</h2><p class="sub">Tap a red seat to see who holds it. Sell new seats from the Sell tab.</p><div id="slotSeats"></div><button id="sim" style="margin-top:12px">Simulate a sale at another counter</button></section>
  <section class="view" id="v-sales" aria-label="Sales and search"><h2>Sales</h2><p class="sub">Search by name, phone, ticket number or chair number. Tap a sale to view or cancel tickets.</p><div class="stats" id="stats"></div><input id="sq" placeholder="Search name, phone, ticket no. or chair no." aria-label="Search sales" style="margin-bottom:12px"><div id="txs"></div></section>
  <section class="view" id="v-settings" aria-label="Settings"><h2>Settings</h2><p class="sub">Ticket quantities are sample values until you confirm them. In the real app only an administrator can change these.</p><div class="set" id="set"></div></section>
@@ -43,7 +45,7 @@
    <rect x="0" y="0" width="863" height="1034" fill="#fff"/><g id="venue"></g><g id="chairs"></g><g id="fx"></g>
   </svg>
   <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" class="fit" aria-label="Show whole venue">Fit</button></div>
-  <div class="hint" id="hint">Pinch or scroll to zoom · drag to move · tap a seat</div>
+  <div class="hint" id="hint" role="status">Two fingers to move or zoom · tap a seat</div>
  </div>
  <div class="legend">
   <span><i class="sw" style="background:var(--availbg);border-color:var(--avail)"></i>Available</span>

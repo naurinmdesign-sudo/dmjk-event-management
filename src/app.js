@@ -28,35 +28,43 @@ function zoomAt(f,cx,cy){const p=toSvg(cx,cy);const nw=Math.min(Math.max(vb.w/f,
 function centerOn(x,y,px){const r=svg.getBoundingClientRect();const k=px/20;vb={x:x-r.width/k/2,y:y-r.height/k/2,w:r.width/k,h:r.height/k};setVB()}
 function fit(){const r=svg.getBoundingClientRect();if(!r.width)return;const a=r.width/r.height,b=FULL.w/FULL.h;vb=a>b?{x:-(FULL.h*a-FULL.w)/2,y:0,w:FULL.h*a,h:FULL.h}:{x:0,y:-(FULL.w/a-FULL.h)/2,w:FULL.w,h:FULL.w/a};setVB()}
 const ptrs=new Map();let start=null,moved=false,pinch=null;
-svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(ptrs.size===1){start={x:e.clientX,y:e.clientY,t:e.target};moved=false}
- if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)};moved=true}});
-svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const prev=ptrs.get(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
- if(ptrs.size===2&&pinch){const[a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);zoomAt(d/pinch.d,(a.x+b.x)/2,(a.y+b.y)/2);pinch.d=d;return}
+const coarse=matchMedia('(pointer:coarse)').matches;
+const HINT=coarse?'Two fingers to move or zoom · tap a seat':'Drag to move · Ctrl/⌘ + scroll to zoom · click a seat';
+let hintT;function flashHint(m){const h=$('hint');h.textContent=m;h.classList.add('flash');clearTimeout(hintT);hintT=setTimeout(()=>{h.classList.remove('flash');h.textContent=HINT},2200)}
+svg.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY,type:e.pointerType});
+ if(ptrs.size===1){start={x:e.clientX,y:e.clientY,t:e.target,type:e.pointerType};moved=false}
+ if(ptrs.size===2){const[a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),mx:(a.x+b.x)/2,my:(a.y+b.y)/2};moved=true}});
+svg.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const prev=ptrs.get(e.pointerId);ptrs.set(e.pointerId,{...prev,x:e.clientX,y:e.clientY});
+ if(ptrs.size===2&&pinch){const[a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+  zoomAt(d/pinch.d,mx,my);const k=scale();vb.x-=(mx-pinch.mx)/k;vb.y-=(my-pinch.my)/k;setVB();pinch={d,mx,my};return}
  if(ptrs.size===1&&start){if(Math.hypot(e.clientX-start.x,e.clientY-start.y)>8)moved=true;
-  if(moved){svg.classList.add('drag');const k=scale();vb.x-=(e.clientX-prev.x)/k;vb.y-=(e.clientY-prev.y)/k;setVB()}}});
+  if(moved&&start.type!=='touch'){svg.classList.add('drag');const k=scale();vb.x-=(e.clientX-prev.x)/k;vb.y-=(e.clientY-prev.y)/k;setVB()}}});
 svg.addEventListener('pointerup',e=>{const was=ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;svg.classList.remove('drag');
  if(was&&ptrs.size===0&&start&&!moved){const g=start.t.closest&&start.t.closest('.chair');if(g)tapChair(+g.dataset.n)}
  if(ptrs.size===0)start=null});
-svg.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);start=null;pinch=null});
-svg.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.deltaY<0?1.2:1/1.2,e.clientX,e.clientY)},{passive:false});
+// the browser took over a one-finger drag to scroll the page: that's intended, just remind how to move the map
+svg.addEventListener('pointercancel',e=>{const one=ptrs.size===1&&e.pointerType==='touch';ptrs.delete(e.pointerId);start=null;pinch=null;if(one)flashHint('Use two fingers to move the map')});
+svg.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+svg.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();zoomAt(e.deltaY<0?1.2:1/1.2,e.clientX,e.clientY)}else if(!coarse)flashHint('Hold Ctrl (⌘ on Mac) and scroll to zoom')},{passive:false});
+$('hint').textContent=HINT;
 const mid=()=>{const r=svg.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
 $('zin').onclick=()=>zoomAt(1.4,...mid());$('zout').onclick=()=>zoomAt(1/1.4,...mid());$('zfit').onclick=fit;
 function focusChair(n,soft){const s=SEATS[n-1];const r=$('wrap').getBoundingClientRect();if(r.top<0||r.bottom>innerHeight-150)$('wrap').scrollIntoView({block:'nearest'});if(!soft||20*scale()<26)centerOn(s.x,s.y,38);
  const c=document.createElementNS(NS,'circle');c.setAttribute('cx',s.x);c.setAttribute('cy',s.y);c.setAttribute('r',14);c.setAttribute('class','pulse');$('fx').appendChild(c);setTimeout(()=>c.remove(),3800)}
 $('sf').onsubmit=e=>{e.preventDefault();const n=parseInt($('q').value,10);if(!(n>=1&&n<=200)){$('qerr').textContent='Seats are numbered 1 to 200.';return}
- $('qerr').textContent='';focusChair(n);$('hint').textContent=`Seat ${n}: ${({av:'available',so:'sold',he:'held at another counter',me:'in this sale'})[st[n].s]}`};
+ $('qerr').textContent='';focusChair(n);flashHint(`Seat ${n}: ${({av:'available',so:'sold',he:'held at another counter',me:'in this sale'})[st[n].s]}`)};
 document.querySelectorAll('.filt button').forEach(b=>b.onclick=()=>{filter=b.dataset.f;document.querySelectorAll('.filt button').forEach(x=>x.setAttribute('aria-pressed',x===b));paint()});
-function placeMap(slot){const box=$('mapbox');const moved=box.parentNode!==$(slot)||box.style.display==='none';if(box.parentNode!==$(slot))$(slot).appendChild(box);box.style.display='';if(moved)requestAnimationFrame(fit)}
+function placeMap(slot){const box=$('mapbox');const moved=box.parentNode!==$(slot)||box.style.display==='none';if(box.parentNode!==$(slot))$(slot).appendChild(box);box.style.display='';if(moved)fit()}
 
 // ---------- sheet & toast
-function sheet(h){$('shBody').innerHTML=h;$('sheet').classList.add('open');$('back').classList.add('open');const b=$('shBody').querySelector('.primary')||$('shBody').querySelector('button');b&&b.focus()}
+let sheetAt=0;
+function sheet(h){sheetAt=Date.now();$('shBody').innerHTML=h;$('sheet').classList.add('open');$('back').classList.add('open');const b=$('shBody').querySelector('.primary')||$('shBody').querySelector('button');b&&b.focus()}
 function closeSheet(){cform=null;$('sheet').classList.remove('open');$('back').classList.remove('open')}
-$('back').onclick=closeSheet;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+$('back').onclick=()=>{if(Date.now()-sheetAt>450)closeSheet()};document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 let tt;function toast(m){$('toast').textContent=m;$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('show'),2800)}
 
 // ---------- tapping a chair
-function tapChair(n){if(20*scale()<26){const s=SEATS[n-1];centerOn(s.x,s.y,40);$('hint').textContent='Zoomed in so each seat is easy to tap. Tap the seat again.';return}
+function tapChair(n){if(20*scale()<26){const s=SEATS[n-1];centerOn(s.x,s.y,40);flashHint('Zoomed in so each seat is easy to tap. Tap the seat again.');return}
  const x=st[n].s,selling=view==='sell'&&sale.step===1&&needChairs();
  if(x==='so'){const t=seatTicket(n),tx=t&&txOf(t.tx);
   sheet(`<p class="sub" style="margin:0">Sold seat</p><h3>Seat ${n}</h3><dl><dt>Customer</dt><dd>${esc(tx.name)}</dd><dt>Phone</dt><dd>${esc(fmtPhone(tx.phone))}</dd><dt>Chair ticket</dt><dd>#${esc(t.num)}</dd><dt>Status</dt><dd style="color:var(--sold)">Sold · paid cash</dd><dt>Sold by</dt><dd>${esc(tx.by)}</dd></dl>
@@ -96,12 +104,11 @@ function renderSell(){$('steps').innerHTML=stepList();const B=$('sellBody');let 
   h=`<div class="card" style="margin-bottom:12px"><h2>Customer</h2><p class="sub">Name is required. Add a phone number to find a returning customer.</p><div class="cust">
   <div class="f"><label for="nm">Full name</label><input id="nm" autocomplete="off" value="${esc(sale.name)}" placeholder="First and last name"></div>
   <div class="f"><label for="ph">Phone number <span style="font-weight:400;color:var(--muted)">(optional)</span></label><input id="ph" type="tel" inputmode="tel" autocomplete="off" value="${esc(sale.phone)}" placeholder="416-555-0123"><div class="msg" id="phm"></div></div></div></div>
-  <div class="cats">`+CATS.map(c=>{const left=cfg.limit[c]-soldCount(c);
-  return`<div class="card cat" style="--c:${META[c].c}"><div class="cath"><span class="tag ${c}">${META[c].l.toUpperCase()}</span><span class="price">${money(cfg.price[c])} each</span>
+  <div class="cats${needChairs()?' haschair':''}">`+CATS.map(c=>{const left=cfg.limit[c]-soldCount(c);const wide=c==='chair'&&needChairs();
+  return`<div class="card cat${c==='chair'?' chair-c':''}${wide?' wide':''}" style="--c:${META[c].c}"><div class="cl"><div class="cath"><span class="tag ${c}">${META[c].l.toUpperCase()}</span><span class="price">${money(cfg.price[c])} each</span>
   <div class="stepper"><button data-q="${c}" data-d="-1" aria-label="One less ${META[c].l}" ${sale.q[c]?'':'disabled'}>−</button><output aria-live="polite">${sale.q[c]}</output><button data-q="${c}" data-d="1" aria-label="One more ${META[c].l}" ${sale.q[c]>=left?'disabled':''}>+</button></div>
-  <div class="meta2"><span class="pill"><small>Ticket no.</small><b>${cfg.range[c][0]}–${cfg.range[c][1]}</b></span><span class="pill${left<=cfg.limit[c]*0.1?' low':''}"><small>Left</small><b>${left}</b><small>of ${cfg.limit[c]}</small><i class="meter" aria-hidden="true"><i style="width:${Math.max(0,Math.min(100,left/cfg.limit[c]*100)).toFixed(0)}%"></i></i></span>${c==='chair'?`<span class="pill note"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg>Seating map opens below</span>`:''}</div></div>
-  <div class="nums">${sale.nums[c].map((v,i)=>`<div class="row"><span>#${i+1}</span><div><input data-c="${c}" data-i="${i}" inputmode="numeric" value="${esc(v)}" placeholder="${cfg.range[c][0]}–${cfg.range[c][1]}" aria-label="${META[c].l} ticket ${i+1} printed number"><div class="msg" id="m-${c}-${i}"></div></div></div>`).join('')}</div></div>`}).join('')+`</div>`;
-  if(needChairs())h+=`<div class="card" style="margin-top:12px" id="chairsec"><h2>Pick seats</h2><p class="sub">The highlighted ticket gets the next seat you tap on the map. Tap a ticket to change its seat.</p><div id="tklist">${tkHTML()}</div></div>`}
+  <div class="meta2"><span class="pill"><small>Ticket no.</small><b>${cfg.range[c][0]}–${cfg.range[c][1]}</b></span><span class="pill${left<=cfg.limit[c]*0.1?' low':''}"><small>Left</small><b>${left}</b><small>of ${cfg.limit[c]}</small><i class="meter" aria-hidden="true"><i style="width:${Math.max(0,Math.min(100,left/cfg.limit[c]*100)).toFixed(0)}%"></i></i></span></div></div>
+  <div class="nums">${sale.nums[c].map((v,i)=>`<div class="row"><span>#${i+1}</span><div><input data-c="${c}" data-i="${i}" inputmode="numeric" value="${esc(v)}" placeholder="${cfg.range[c][0]}–${cfg.range[c][1]}" aria-label="${META[c].l} ticket ${i+1} printed number"><div class="msg" id="m-${c}-${i}"></div></div></div>`).join('')}</div>${wide?`<div class="pick"><h3>Pick seats</h3><p class="sub">The highlighted ticket gets the next seat you tap. Tap a ticket to change its seat.</p><div id="tklist">${tkHTML()}</div></div>`:''}</div>${wide?'<div class="mapslot" id="slotSell"></div>':''}</div>`}).join('')+`</div>`}
  if(sale.step===2){const t=total();h=`<div class="grid2"><div class="card"><h2>Payment</h2><p class="sub">Cash only. Count the cash, then enter what you received.</p><div class="sum">`+
   CATS.filter(c=>sale.q[c]).map(c=>`<div class="line"><span>${sale.q[c]} × ${META[c].l} @ ${money(cfg.price[c])}</span><span>${money(sale.q[c]*cfg.price[c])}</span></div>`).join('')+
   `<div class="line total"><span>Total</span><span>${money(t)}</span></div></div>
@@ -109,8 +116,11 @@ function renderSell(){$('steps').innerHTML=stepList();const B=$('sellBody');let 
   <div class="card">${summaryHTML()}</div></div>`}
  if(sale.step===3){const d=sale.done;h=`<div class="card" style="max-width:640px"><div class="ok"><div class="okic">✓</div><div><h2 style="margin:0">Sale saved</h2><p class="sub" style="margin:0">Sale ${esc(d.id)} · ${d.at.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})} · ${esc(d.by)}</p></div></div>${summaryHTML(d)}
   <div class="line" style="margin-top:8px"><span>Cash received</span><span>${money(d.cash)}</span></div><div class="line"><span>Change given</span><span>${money(d.cash-d.total)}</span></div></div>`}
+ const box=$('mapbox'),keep=B.contains(box)&&box.style.display!=='none',kept={...vb};
+ if(B.contains(box)){document.body.appendChild(box);box.style.display='none'}
  B.innerHTML=h;
- if(sale.step===1&&needChairs())placeMap('slotSell');else if(view==='sell')$('mapbox').style.display='none';
+ if(sale.step===1&&needChairs()){placeMap('slotSell');if(keep){vb=kept;setVB()}}
+ else if(view==='sell')box.style.display='none';
  renderBar();if(sale.step===1){vStep1();CATS.forEach(c=>sale.nums[c].forEach((_,i)=>vNum(c,i)))}if(sale.step===2)vCash()}
 function summaryHTML(d){const nm=d?d.name:sale.name,ph=d?d.phone:sale.phone;const items=d?d.items:CATS.flatMap(c=>sale.nums[c].map((num,i)=>({cat:c,num,seat:c==='chair'?sale.seats[i]:null})));
  return`<h3 style="margin:0 0 4px;font-size:18px">${esc(nm)}</h3><p class="sub" style="margin:0 0 10px">${esc(fmtPhone(ph))}</p>`+items.map(t=>`<div class="line"><span><span class="tag ${t.cat}">${META[t.cat].l.toUpperCase()}</span> #${esc(t.num)}</span><span>${t.seat?'Seat '+t.seat:''}</span></div>`).join('')+
