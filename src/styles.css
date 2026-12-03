@@ -292,3 +292,6 @@ body.locked .topbar,body.locked main{display:none}
 .fmenu .fmf button:disabled{opacity:.45}
 .fchip{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .clrall{border:0;background:none;min-height:32px;padding:0 6px;font-size:14px;font-weight:600;color:var(--purple);text-decoration:underline}
+nav.tabs button{min-height:62px;font-size:15px;gap:4px}nav.tabs button svg{width:24px;height:24px}
+@media(max-width:360px){nav.tabs button{font-size:14px}}
+@media(min-width:900px){nav.tabs button{min-height:48px;font-size:16px;padding:0 18px;gap:10px}nav.tabs button svg{width:20px;height:20px}}
