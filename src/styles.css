@@ -182,4 +182,4 @@ button.danger{background:var(--sold);border-color:var(--sold)}
  .kpi{gap:8px;padding:8px 12px}.kpi.cash .ic{display:none}
 }
 
-.kpi .val{text-align:right}.kpi .val .vsub{display:block;font-size:14px;font-weight:600;color:var(--muted);margin-top:4px;line-height:1.2}.kpi .val .vsub b{color:var(--ok)}
+.kpi .val{text-align:right}.kpi .val .vsub{display:block;font-size:14px;font-weight:600;color:var(--muted);margin-top:4px;line-height:1.2}.kpi .val .vsub b{color:inherit}
