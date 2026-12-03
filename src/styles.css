@@ -305,3 +305,15 @@ header{padding-left:var(--px);padding-right:var(--px)}
 nav.tabs{padding:6px var(--px) 8px}
 @media(min-width:900px){nav.tabs{padding:0 var(--px) 10px}}
 @media(min-width:900px){.htop{align-items:flex-start}.htop .hright{margin-top:2px}}
+.mbr{display:none}
+@media(max-width:899px){
+ header{padding-top:14px}
+ .htop{grid-template-areas:"t c" "s c";row-gap:4px;column-gap:12px;align-items:start;margin-bottom:12px}
+ .htitle h1{align-self:start;line-height:1.2}
+ .htitle p{margin:0;line-height:1.35}
+ .htop .hright{align-self:start;margin-top:1px}
+ .sep{display:none}.mbr{display:inline}
+}
+@media(max-width:899px){.htop{margin-bottom:0}header{padding-bottom:12px}}
+@media(max-width:360px){.htop{column-gap:8px}.htop .hright>*{padding:3px 8px}header h1{font-size:17px}}
+@media(max-width:360px){.me .rl{display:none}}
