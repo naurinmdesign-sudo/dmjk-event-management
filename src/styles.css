@@ -281,3 +281,14 @@ body.locked .topbar,body.locked main{display:none}
 .fchip:empty{display:none}.fchip{margin:0 0 10px}
 .chipf{display:inline-flex;align-items:center;gap:4px;background:var(--ink);color:var(--bg);border-radius:999px;padding:0 4px 0 12px;font-size:14px;font-weight:600;min-height:32px}
 .chipf button{border:0;background:none;color:inherit;min-height:32px;min-width:32px;padding:0;font-size:18px;line-height:1}
+.fmenu .ck{width:18px;height:18px;border:1.5px solid var(--muted);border-radius:5px;display:grid;place-items:center}
+.fmenu button[aria-checked=true] .ck{background:var(--purple);border-color:var(--purple)}
+.fmenu button[aria-checked=true] .ck::after{content:'';width:9px;height:5px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.fmenu button[aria-checked=true]{font-weight:600}
+.fmh+button{margin-top:0}.fmenu .fmh:not(:first-child){margin-top:4px;border-top:1px solid var(--line);padding-top:10px}
+.fmf{display:grid;grid-template-columns:1fr 1fr;gap:6px;border-top:1px solid var(--line);margin-top:6px;padding:8px 4px 2px}
+.fmenu .fmf button{display:flex;justify-content:center;border:1.5px solid var(--line);font-weight:600;font-size:14px;min-height:40px}
+.fmenu .fmf button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.fmenu .fmf button:disabled{opacity:.45}
+.fchip{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.clrall{border:0;background:none;min-height:32px;padding:0 6px;font-size:14px;font-weight:600;color:var(--purple);text-decoration:underline}
