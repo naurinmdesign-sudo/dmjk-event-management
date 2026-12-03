@@ -258,7 +258,7 @@ function isAdmin(){return !!me&&me.status==='approved'&&me.role==='admin'}
 function signOut(){me=null;saveMe();newSale();renderGate()}
 function renderGate(){const g=$('gate'),ok=me&&me.status==='approved';
  document.body.classList.toggle('locked',!ok);g.hidden=ok;
- $('meChip').hidden=!ok;if(ok)$('meChip').innerHTML=`${esc(me.name)}<span class="rl"> · ${me.role==='admin'?'Admin':'Volunteer'}</span>`;$('meChip').title=`${me.name} · ${me.role==='admin'?'Admin':'Volunteer'}`;
+ $('meChip').hidden=!ok;if(ok){$('meChip').innerHTML=`${esc(me.name)}<span class="rl"> · ${me.role==='admin'?'Admin':'Volunteer'}</span>`;$('meChip').title=`${me.name} · ${me.role==='admin'?'Admin':'Volunteer'}`}
  if(ok){go(view);return}
  if(!me){g.innerHTML=`<div class="card gcard"><h2>Volunteer sign-up</h2><p class="sub">Register once on this phone. An admin approves you, then you can sell tickets.</p>
   <form id="reg" novalidate><div class="f"><label for="rn">Full name</label><input id="rn" autocomplete="name" required></div>
