@@ -67,7 +67,7 @@ let tt;function toast(m){$('toast').textContent=m;$('toast').classList.add('show
 function tapChair(n){if(20*scale()<26){const s=SEATS[n-1];centerOn(s.x,s.y,40);flashHint('Zoomed in so each seat is easy to tap. Tap the seat again.');return}
  const x=st[n].s,selling=view==='sell'&&sale.step===1&&needChairs();
  if(x==='so'){const t=seatTicket(n),tx=t&&txOf(t.tx);
-  sheet(`<p class="sub" style="margin:0">Sold seat</p><h3>Seat ${n}</h3><dl><dt>Customer</dt><dd>${esc(tx.name)}</dd><dt>Phone</dt><dd>${esc(fmtPhone(tx.phone))}</dd><dt>Chair ticket</dt><dd>#${esc(t.num)}</dd><dt>Status</dt><dd style="color:var(--sold)">Sold · paid cash</dd><dt>Sold by</dt><dd>${esc(tx.by)}</dd></dl>
+  sheet(`<p class="sub" style="margin:0">Sold seat</p><h3>Seat ${n}</h3><dl><dt>Buyer</dt><dd>${esc(tx.name)}</dd><dt>Phone</dt><dd>${esc(fmtPhone(tx.phone))}</dd><dt>Chair ticket</dt><dd>#${esc(t.num)}</dd><dt>Status</dt><dd style="color:var(--sold)">Sold · paid cash</dd><dt>Sold by</dt><dd>${esc(tx.by)}</dd></dl>
    <div class="btns"><button data-a="close">Close</button><button data-a="opentx" data-id="${esc(tx.id)}">Open sale</button></div>`);return}
  if(x==='he'){sheet(`<h3>Seat ${n}</h3><p>Another volunteer is selecting this chair right now. It frees up after 90 seconds if they don't sell it.</p><div class="btns"><button data-a="close" style="grid-column:1/-1">OK</button></div>`);return}
  if(!selling){sheet(`<h3>Seat ${n} is available</h3><p>${esc(SEATS[n-1].section)} section. To sell it, start a sale in the Sell tab and add a Chair ticket.</p><div class="btns"><button data-a="close">Close</button><button class="primary" data-a="gosell">Go to Sell</button></div>`);return}
@@ -87,7 +87,7 @@ $('shBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!
  if(a==='rf'){cform.mode=b.dataset.v;return openTx(tickets[cform.t].tx)}
  if(a==='cancelgo'){const t=tickets[cform.t];const r=refundAmt();if(r==null)return toast('Enter the refund amount');
   t.status='cancelled';t.cancelledAt=new Date();t.cancelledBy=cfg.volunteer;t.refund=r;t.reason=cform.reason.trim();cform=null;
-  if(t.seat&&st[t.seat].s==='so')st[t.seat]={s:'av'};toast(r?`Cancelled · give ${money(r)} cash back to the customer${t.seat?` · seat ${t.seat} released`:''}`:`${META[t.cat].l} ticket #${t.num} cancelled, no refund${t.seat?` · seat ${t.seat} released`:''}`);paint();renderSales();openTx(t.tx);return}});
+  if(t.seat&&st[t.seat].s==='so')st[t.seat]={s:'av'};toast(r?`Cancelled · give ${money(r)} cash back to the buyer${t.seat?` · seat ${t.seat} released`:''}`:`${META[t.cat].l} ticket #${t.num} cancelled, no refund${t.seat?` · seat ${t.seat} released`:''}`);paint();renderSales();openTx(t.tx);return}});
 $('shBody').addEventListener('input',e=>{if(!cform)return;if(e.target.id==='ramt'){cform.amt=e.target.value.replace(/[^\d.]/g,'');e.target.value=cform.amt;updCancelBtn()}if(e.target.id==='rreason')cform.reason=e.target.value});
 let cform=null;
 const tPrice=t=>t.price!=null?t.price:cfg.price[t.cat];
@@ -101,7 +101,7 @@ function tkHTML(){return sale.nums.chair.map((num,i)=>`<div class="tk${i===sale.
 function renderTk(){const el=$('tklist');if(el)el.innerHTML=tkHTML()}
 function renderSell(){$('steps').innerHTML=stepList();const B=$('sellBody');let h='';
  if(sale.step===1){
-  h=`<div class="card" style="margin-bottom:12px"><h2 style="margin-bottom:12px">Customer</h2><div class="cust">
+  h=`<div class="card" style="margin-bottom:12px"><h2 style="margin-bottom:12px">Buyer Name</h2><div class="cust">
   <div class="f"><label for="nm">Full name</label><input id="nm" autocomplete="off" value="${esc(sale.name)}" placeholder="First and last name"></div>
   <div class="f"><label for="ph">Phone number <span style="font-weight:400;color:var(--muted)">(optional)</span></label><input id="ph" type="tel" inputmode="tel" autocomplete="off" value="${esc(sale.phone)}" placeholder="416-555-0123"><div class="msg" id="phm"></div></div></div></div>
   <div class="cats${needChairs()?' haschair':''}">`+CATS.map(c=>{const left=cfg.limit[c]-soldCount(c);const wide=c==='chair'&&needChairs();
@@ -128,7 +128,7 @@ function summaryHTML(d){const nm=d?d.name:sale.name,ph=d?d.phone:sale.phone;cons
 function vStep1(){const ph=digits(sale.phone),nm=sale.name.trim();let pm='';const el=$('phm');if(!el)return;
  const prev=txs.find(t=>digits(t.phone)===ph&&ph.length>=10);
  if(ph.length&&ph.length<10)pm='<span class="e">Enter all 10 digits.</span>';
- else if(prev){const n=tickets.filter(t=>txs.some(x=>x.id===t.tx&&digits(x.phone)===ph)&&live(t)).length;pm=`<span class="i">Returning customer: ${esc(prev.name)} · ${n} ticket${n===1?'':'s'} already</span>`;if(!nm){sale.name=prev.name;const e2=$('nm');if(e2)e2.value=prev.name}}
+ else if(prev){const n=tickets.filter(t=>txs.some(x=>x.id===t.tx&&digits(x.phone)===ph)&&live(t)).length;pm=`<span class="i">Returning buyer: ${esc(prev.name)} · ${n} ticket${n===1?'':'s'} already</span>`;if(!nm){sale.name=prev.name;const e2=$('nm');if(e2)e2.value=prev.name}}
  el.className='msg';el.innerHTML=pm}
 function numState(c,i){const v=sale.nums[c][i].trim();if(!v)return['','Enter the printed number'];
  {const n=+v,[a,b]=cfg.range[c];if(n<a||n>b){const o=CATS.find(x=>n>=cfg.range[x][0]&&n<=cfg.range[x][1]);return['e',o?`#${n} is a ${META[o].l} ticket number. ${META[c].l} tickets are ${a}–${b}.`:`${META[c].l} tickets are numbered ${a}–${b}.`]}}
@@ -137,7 +137,7 @@ function numState(c,i){const v=sale.nums[c][i].trim();if(!v)return['','Enter the
 function vNum(c,i){const [k,m]=numState(c,i);const el=document.querySelector(`input[data-c="${c}"][data-i="${i}"]`);if(!el)return;el.classList.toggle('bad',k==='e');el.classList.toggle('good',k==='ok');const mm=$(`m-${c}-${i}`);mm.className='msg'+(k==='e'?' e':'');mm.textContent=k==='e'?m:''}
 function vCash(){const t=total(),cash=parseFloat(sale.cash);const el=$('chg');if(!el)return;
  el.innerHTML=isNaN(cash)?'':cash<t?`<span style="color:var(--sold)">Short by ${money(t-cash)}</span>`:`Change due: ${money(cash-t)}`}
-function problem(){if(sale.step===1){if(sale.name.trim().length<2)return'Enter the customer’s name';{const d=digits(sale.phone).length;if(d&&d<10)return'Phone number needs 10 digits, or leave it blank'}
+function problem(){if(sale.step===1){if(sale.name.trim().length<2)return'Enter the buyer’s name';{const d=digits(sale.phone).length;if(d&&d<10)return'Phone number needs 10 digits, or leave it blank'}
   const n=CATS.reduce((s,c)=>s+sale.q[c],0);if(!n)return'Add at least one ticket';
   for(const c of CATS)for(let i=0;i<sale.q[c];i++){const[k,m]=numState(c,i);if(k!=='ok')return k===''?'Enter every ticket number':`${META[c].l} #${i+1}: ${m}`}
   const m=sale.seats.filter(Boolean).length;if(m<sale.q.chair)return`Pick ${sale.q.chair-m===1?'a seat':sale.q.chair-m+' seats'} on the map`;return''}
