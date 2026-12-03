@@ -6,6 +6,8 @@ export default defineConfig({
   base: './',
   plugins: [
     VitePWA({
+      // NO_PWA=1 builds without the service worker (used for one-file previews).
+      disable: process.env.NO_PWA === '1',
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
