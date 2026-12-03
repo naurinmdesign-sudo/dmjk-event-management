@@ -260,3 +260,4 @@ body.locked .topbar,body.locked main{display:none}
 .paybox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 10px;font-size:14px}
 .kpi .sm.owe{color:#B3261E}
 .partl{color:#9A5B00}
+.keepx{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:15px;font-weight:500;cursor:pointer;min-height:44px}.keepx input{width:22px;height:22px;min-height:0;accent-color:var(--purple);flex:none}
