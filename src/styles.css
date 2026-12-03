@@ -185,3 +185,13 @@ button.danger{background:var(--sold);border-color:var(--sold)}
 .kpi .val{text-align:right}.kpi .val .vsub{display:block;font-size:14px;font-weight:600;color:var(--muted);margin-top:4px;line-height:1.2}.kpi .val .vsub b{color:inherit}
 @media(max-width:360px){.tt{gap:6px}.tt .rng{margin-left:0;font-size:12px}.meter{width:36px}}
 @media(max-width:340px){.cat{padding:12px 10px}.tt .tag{font-size:12px;padding:3px 5px}.price{font-size:15px}.tt{gap:4px}.stepper{padding-left:6px}.stepper button{width:36px;min-height:36px}.stepper output{min-width:20px;font-size:17px}}
+/* ---------- Tablets (600–899px): ticket types as three tiles side by side, counter along the bottom ---------- */
+@media(min-width:600px) and (max-width:899px){
+ .cats{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .cats.haschair{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cat:not(.wide) .cath{grid-template-columns:minmax(0,1fr);gap:12px;min-height:0}
+ .cat:not(.wide) .stepper{border-left:0;border-top:1.5px dashed var(--line);padding:12px 0 0;justify-content:space-between}
+ .cat:not(.wide) .stepper button{width:44px;min-height:44px}
+}
+/* Buyer card: no empty band under the fields */
+.cust .f{margin-bottom:4px}.cust .msg:empty{display:none}
