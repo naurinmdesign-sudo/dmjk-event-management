@@ -20,7 +20,7 @@
  <nav class="tabs" aria-label="Main">
   <button data-v="sell" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8a2 2 0 0 0 0 4v4h18v-4a2 2 0 0 1 0-4V4H3z"/><path d="M14 4v12" stroke-dasharray="2 2"/></svg>Sell</button>
   <button data-v="seats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Seats</button>
-  <button data-v="sales"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>Sales</button>
+  <button data-v="sales"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>Sold</button>
   <button data-v="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>Settings</button>
  </nav>
  <div class="wave"></div>
@@ -28,7 +28,7 @@
 <main>
  <section class="view on" id="v-sell" aria-label="Sell tickets"><div class="steps" id="steps"></div><div id="sellBody"></div><div class="bar" id="bar"></div></section>
  <section class="view" id="v-seats" aria-label="Seating map"><h2>Seating map</h2><p class="sub">Tap a red seat to see who holds it. Sell new seats from the Sell tab.</p><div id="slotSeats"></div><button id="sim" style="margin-top:12px">Simulate a sale at another counter</button></section>
- <section class="view" id="v-sales" aria-label="Sales and search"><h2>Sales</h2><p class="sub">Search by name, phone, ticket number or chair number. Tap a sale to view or cancel tickets.</p><div class="stats" id="stats"></div><input id="sq" placeholder="Search name, phone, ticket no. or chair no." aria-label="Search sales" style="margin-bottom:12px"><div id="txs" class="card list"></div></section>
+ <section class="view" id="v-sales" aria-label="Sales and search"><h2>Sold</h2><p class="sub">Search by name, phone, ticket number or chair number. Tap a sale to view or cancel tickets.</p><div class="stats" id="stats"></div><input id="sq" placeholder="Search name, phone, ticket no. or chair no." aria-label="Search sales" style="margin-bottom:12px"><div id="txs" class="card list"></div></section>
  <section class="view" id="v-settings" aria-label="Settings"><h2>Settings</h2><p class="sub">Ticket quantities are sample values until you confirm them. In the real app only an administrator can change these.</p><div class="set" id="set"></div></section>
 </main>
 
