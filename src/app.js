@@ -179,7 +179,7 @@ function renderSales(){const q=$('sq').value.trim().toLowerCase(),qd=digits(q);
   return tx.name.toLowerCase().includes(q)||(qd&&(digits(tx.phone).includes(qd)||ts.some(t=>t.num===qd||String(t.seat)===qd)))});
  const tm=d=>d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
  const line=ts=>CATS.map(c=>{const g=ts.filter(t=>t.cat===c);if(!g.length)return'';
-  return`<span class="grp"><span class="tag ${c}">${META[c].l.toUpperCase()}</span>${g.map(t=>`<span class="it${live(t)?'':' x'}">#${esc(t.num)}${t.seat?` <small>Seat ${t.seat}</small>`:''}</span>`).join('')}</span>`}).join('');
+  return`<span class="grp"><span class="tag ${c}">${META[c].l.toUpperCase()}</span><span class="its">${g.map(t=>`<span class="it${live(t)?'':' x'}">#${esc(t.num)}${t.seat?` <small>Seat ${t.seat}</small>`:''}</span>`).join('')}</span></span>`}).join('');
  $('txs').innerHTML=list.length?`<div class="lhead"><span>Sales</span><span>${list.length}${q?' found':''}</span></div>`+list.map(tx=>{const ts=tickets.filter(t=>t.tx===tx.id),nc=ts.filter(t=>!live(t)).length;
   return`<button class="tx" data-tx="${esc(tx.id)}"><div class="top"><span class="who"><span>${esc(tx.name)}</span><span class="ph">${esc(fmtPhone(tx.phone))}</span></span><span class="amt"><small>${ts.length-nc} ticket${ts.length-nc===1?'':'s'}</small><span class="dv" aria-hidden="true"></span>${money(tx.total)}</span></div><div class="tl">${line(ts)}</div><div class="meta">${tm(tx.at)} · ${esc(tx.by)} · ${esc(tx.id)}${nc?` · <span class="cxm">${nc} cancelled</span>`:''}</div></button>`}).join(''):`<p class="sub" style="padding:14px 16px;margin:0">No sale matches “${esc(q)}”.</p>`}
 $('sq').addEventListener('input',renderSales);
