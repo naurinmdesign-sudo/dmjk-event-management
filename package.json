@@ -1,0 +1,16 @@
+{
+  "name": "dmjk-nye-tickets",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Don Mills Jamatkhana NYE 2027 ticket counter app",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^6.4.6",
+    "vite-plugin-pwa": "^1.3.0"
+  }
+}
